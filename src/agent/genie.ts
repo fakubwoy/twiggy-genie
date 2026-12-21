@@ -131,7 +131,7 @@ function parseArgs(call: ToolCall): unknown {
   }
 }
 
-async function loadHistory(db: Db, userId: string, conversationId: string): Promise<ChatMessage[]> {
+export async function loadHistory(db: Db, userId: string, conversationId: string): Promise<ChatMessage[]> {
   const rows = await db
     .select({ message: chatMessages.message })
     .from(chatMessages)
