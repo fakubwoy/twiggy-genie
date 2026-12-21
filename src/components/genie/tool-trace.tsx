@@ -15,6 +15,8 @@ const LABELS: Record<string, string> = {
   place_order: "Placed the order",
   track_order: "Checked the order status",
   cancel_order: "Cancelled the order",
+  remember_preference: "Noted for next time",
+  forget_preference: "Forgot that",
 };
 
 const GLYPH: Record<string, GlyphName> = {
@@ -26,6 +28,8 @@ const GLYPH: Record<string, GlyphName> = {
   place_order: "check",
   track_order: "pin",
   cancel_order: "cross",
+  remember_preference: "bookmark",
+  forget_preference: "bookmark",
 };
 
 /** One-line summary of a tool result, so the trace reads without opening it. */
@@ -52,6 +56,8 @@ function summary(item: ToolItem): string {
     case "track_order":
     case "cancel_order":
       return (r as OrderView).status.replaceAll("_", " ").toLowerCase();
+    case "remember_preference":
+      return (r as { remembered: string }).remembered;
     default:
       return "done";
   }

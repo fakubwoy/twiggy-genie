@@ -3,9 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import type { GenieEvent } from "@/agent/genie";
 import type { TranscriptItem } from "@/agent/transcript";
+import type { Usual } from "@/domain/memory";
 import type { CartView, OrderPreview, OrderView, SearchResult } from "@/domain/views";
 import type { PublicUser } from "@/lib/current-user";
-import { Chai, Chilli, Curry, Handi, Jamun, Samosa } from "../food-art";
+import { Chai, Chilli, Curry, DishArt, Handi, Jamun, Samosa } from "../food-art";
 import { BagIcon, LampIcon, SendIcon } from "../icons";
 import { DishShelf, shelfDishes } from "./dish-shelf";
 import { Markdown } from "./markdown";
@@ -106,6 +107,7 @@ export function GenieChat({ user, craving = "" }: { user: PublicUser; craving?: 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ message: string; retry: string } | null>(null);
   const [announce, setAnnounce] = useState("");
+  const [usual, setUsual] = useState<Usual | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const composer = useRef<HTMLTextAreaElement>(null);
   const sheet = useRef<HTMLDialogElement>(null);
@@ -133,6 +135,10 @@ export function GenieChat({ user, craving = "" }: { user: PublicUser; craving?: 
         });
     }
     refreshCart();
+    // The dish this user orders most, offered as a one-tap chip on the empty chat.
+    fetch("/api/me/memory")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { usuals: Usual[] } | null) => setUsual(d?.usuals[0] ?? null));
     // Bring back an order that is still on its way, so tracking survives a reload.
     fetch("/api/orders?limit=1")
       .then((r) => (r.ok ? r.json() : null))
@@ -314,6 +320,12 @@ export function GenieChat({ user, craving = "" }: { user: PublicUser; craving?: 
                 <h2>Hi{user.name ? ` ${user.name}` : ""}, what are you craving?</h2>
                 <p className="hint">I know your food rules. Ask in English or Hinglish.</p>
                 <div className="suggestions">
+                  {usual && (
+                    <button className="chip-button usual" onClick={() => send("Order my usual")}>
+                      <DishArt name={usual.name} size={22} />
+                      My usual: {usual.name}
+                    </button>
+                  )}
                   {SUGGESTIONS.map(({ text, Art }, i) => (
                     <button key={text} className="chip-button" style={{ "--i": i } as React.CSSProperties} onClick={() => send(text)}>
                       <Art size={22} steam={false} />

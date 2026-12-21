@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { currentUser } from "@/lib/current-user";
 import { ProfileForm } from "./profile-form";
 import { McpTokenCard } from "./mcp-token-card";
+import { MemoryCard } from "./memory-card";
 
 export const metadata: Metadata = { title: "Profile" };
 
@@ -23,6 +24,7 @@ async function Profile() {
   return (
     <>
       <ProfileForm user={user} />
+      <MemoryCard />
       <McpTokenCard />
     </>
   );
