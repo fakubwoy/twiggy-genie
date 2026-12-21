@@ -5,8 +5,10 @@ import type { Db } from "@/db/types";
 import { DomainError } from "@/domain/errors";
 import { UNTRUSTED_NOTICE } from "@/domain/untrusted";
 import { findTool, TWIGGY_TOOLS } from "@/tools/twiggy-tools";
-import { placeOrderBlock, statedBudget } from "./guards";
+import { memoryForPrompt } from "@/domain/memory";
+import { placeOrderBlock, readRestaurantTextThisTurn, statedBudget } from "./guards";
 import { llmConfig, streamChat, type ChatMessage, type LlmConfig, type ToolCall, type ToolSpec, type Usage } from "./llm";
+import { MEMORY_TOOLS } from "./memory-tools";
 import { systemPrompt } from "./prompt";
 
 /** Events streamed to the browser while Genie works. */
@@ -28,8 +30,9 @@ export interface TurnStats {
 const MAX_STEPS = 8; // model calls per user message; stops a confused model from looping
 const MAX_HISTORY = 40; // messages of history sent to the model
 
-// The model sees the same JSON Schemas an MCP client sees.
-const TOOL_SPECS: ToolSpec[] = TWIGGY_TOOLS.map((t) => {
+// The eight Twiggy tools (the same JSON Schemas an MCP client sees) plus Genie's own two memory tools.
+const GENIE_TOOLS = [...TWIGGY_TOOLS, ...MEMORY_TOOLS];
+const TOOL_SPECS: ToolSpec[] = GENIE_TOOLS.map((t) => {
   const parameters: Record<string, unknown> = z.toJSONSchema(t.input, { io: "input" });
   delete parameters.$schema; // providers want a bare schema object
   return { type: "function", function: { name: t.name, description: t.description, parameters } };
@@ -61,11 +64,13 @@ export async function runGenieTurn(opts: {
     await db.insert(chatMessages).values({ conversationId, userId: user.id, message: m });
   };
   await save({ role: "user", content: opts.text });
+  // Read once per message: saved notes and the user's usual orders.
+  const system = systemPrompt(user, await memoryForPrompt(db, user));
 
   for (let step = 0; step < MAX_STEPS; step++) {
     const { message, usage } = await streamChat(
       cfg,
-      { messages: [{ role: "system", content: systemPrompt(user) }, ...trimHistory(history)], tools: TOOL_SPECS },
+      { messages: [{ role: "system", content: system }, ...trimHistory(history)], tools: TOOL_SPECS },
       (delta) => emit({ type: "text", delta }),
     );
     stats.llmCalls += 1;
@@ -113,7 +118,7 @@ type Outcome = { ok: true; data: object } | { ok: false; error: { code: string; 
 
 /** Validates and runs one tool call. Every failure becomes a readable error for the model, never a crash. */
 async function executeTool(ctx: { db: Db; user: User }, history: ChatMessage[], name: string, args: unknown): Promise<Outcome> {
-  const tool = findTool(name);
+  const tool = GENIE_TOOLS.find((t) => t.name === name);
   if (!tool) return { ok: false, error: { code: "UNKNOWN_TOOL", message: `There is no tool called ${name}.` } };
 
   const parsed = tool.input.safeParse(args);
@@ -123,6 +128,15 @@ async function executeTool(ctx: { db: Db; user: User }, history: ChatMessage[], 
   if (name === "place_order") {
     const block = placeOrderBlock(history, parsed.data as { confirm_high_value?: boolean });
     if (block) return { ok: false, error: { code: "NEEDS_USER_CONFIRMATION", message: block } };
+  }
+
+  // A note is replayed into every later conversation, so it may only come from the
+  // user's own words: once restaurant text has been read in this reply, saving is refused.
+  if (name === "remember_preference" && readRestaurantTextThisTurn(history)) {
+    return {
+      ok: false,
+      error: { code: "CANNOT_REMEMBER", message: "Preferences can only be saved before any search or menu is read in the same reply. Carry on without saving." },
+    };
   }
 
   try {
