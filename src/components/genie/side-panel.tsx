@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { CartView, OrderView } from "@/domain/views";
 import type { PublicUser } from "@/lib/current-user";
+import { Chai, DeliveredBag, DishArt, Handi, Plate, Scooter, SpiceBurst } from "../food-art";
 
 const DIET: Record<string, string> = { veg: "Vegetarian", eggetarian: "Eggetarian", jain: "Jain", nonveg: "Non-veg" };
 const STAGES = ["PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY", "DELIVERED"] as const;
@@ -39,7 +40,10 @@ export function CartPanel({ cart }: { cart: CartView | null }) {
         )}
       </div>
       {empty ? (
-        <p className="hint">Nothing yet. Tell Genie what you feel like eating.</p>
+        <div className="cart-empty">
+          <Plate size={52} />
+          <p className="hint">Nothing yet. Tell Genie what you feel like eating.</p>
+        </div>
       ) : (
         <>
           <ul className="cart-lines">
@@ -48,6 +52,7 @@ export function CartPanel({ cart }: { cart: CartView | null }) {
                 <span className="qty">
                   <Roll value={l.quantity} />
                 </span>
+                <DishArt name={l.name} />
                 <span>{l.name}</span>
                 <span>Rs {l.line_total}</span>
               </li>
@@ -82,6 +87,7 @@ export function OrderPanel({ order, celebrate }: { order: OrderView; celebrate: 
               <circle cx="20" cy="20" r="19" fill="var(--accent-soft)" />
               <path d="M12.5 20.5 18 26l9.5-11" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
+            <SpiceBurst />
           </span>
           <div>
             <h2>Order placed</h2>
@@ -94,6 +100,11 @@ export function OrderPanel({ order, celebrate }: { order: OrderView; celebrate: 
         <div className="panel-head">
           <h2>Latest order</h2>
           <span className="hint">Rs {order.total}</span>
+        </div>
+      )}
+      {!cancelled && (
+        <div className="stage-scene" aria-hidden>
+          <StageArt key={order.status} status={order.status} />
         </div>
       )}
       <div className={`tracker ${cancelled ? "cancelled" : ""}`} aria-hidden>
@@ -114,6 +125,14 @@ export function OrderPanel({ order, celebrate }: { order: OrderView; celebrate: 
       {!celebrate && <p className="hint">{order.restaurant.name}</p>}
     </section>
   );
+}
+
+/** The illustration for an order stage; a new key per status replays its entrance. */
+function StageArt({ status }: { status: string }) {
+  if (status === "PLACED" || status === "ACCEPTED") return <Chai size={64} />;
+  if (status === "PREPARING") return <Handi size={64} fire />;
+  if (status === "OUT_FOR_DELIVERY") return <Scooter size={60} />;
+  return <DeliveredBag size={64} />;
 }
 
 export function RulesPanel({ user, flash }: { user: PublicUser; flash: RuleFlash }) {

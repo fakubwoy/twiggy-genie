@@ -1,4 +1,5 @@
 import type { TranscriptItem } from "@/agent/transcript";
+import { DishArt } from "../food-art";
 import type { CartView, OrderPreview, OrderView, SearchResult } from "@/domain/views";
 import { ChevronIcon } from "../icons";
 
@@ -114,7 +115,8 @@ export function PreviewCard({
       <ul className="menu-lines">
         {cart.items.map((l, i) => (
           <li key={l.dish_id} style={{ "--i": i } as React.CSSProperties}>
-            <span>
+            <span className="line-name">
+              <DishArt name={l.name} size={22} />
               {l.quantity} × {l.name}
             </span>
             <span className="leader" />

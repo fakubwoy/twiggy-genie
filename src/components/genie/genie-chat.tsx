@@ -5,6 +5,7 @@ import type { GenieEvent } from "@/agent/genie";
 import type { TranscriptItem } from "@/agent/transcript";
 import type { CartView, OrderPreview, OrderView, SearchResult } from "@/domain/views";
 import type { PublicUser } from "@/lib/current-user";
+import { Chai, Chilli, Curry, Handi, Jamun, Samosa } from "../food-art";
 import { BagIcon, LampIcon, SendIcon } from "../icons";
 import { Markdown } from "./markdown";
 import { SidePanel, type RuleFlash } from "./side-panel";
@@ -12,7 +13,12 @@ import { PreviewCard, Steps, type PreviewStatus, type ToolItem } from "./tool-tr
 
 type StreamEvent = GenieEvent | { type: "conversation"; id: string };
 
-const SUGGESTIONS = ["Something spicy under 300", "Chicken biryani for two", "A dessert under 150", "A light Jain lunch"];
+const SUGGESTIONS = [
+  { text: "Something spicy under 300", Art: Chilli },
+  { text: "Chicken biryani for two", Art: Handi },
+  { text: "A dessert under 150", Art: Jamun },
+  { text: "A light Jain lunch", Art: Curry },
+];
 
 /** Reads a newline-delimited JSON stream and calls onEvent for each line as it arrives. */
 async function readEvents(res: Response, onEvent: (e: StreamEvent) => void) {
@@ -247,15 +253,18 @@ export function GenieChat({ user }: { user: PublicUser }) {
           <div className="thread" aria-live="polite">
             {items.length === 0 && (
               <div className="empty">
-                <span className="genie-avatar big">
-                  <LampIcon size={24} />
-                </span>
+                <div className="empty-scene" aria-hidden>
+                  <Chai size={56} className="bob" style={{ "--i": 1 } as React.CSSProperties} />
+                  <Handi size={104} />
+                  <Samosa size={52} className="bob" style={{ "--i": 2 } as React.CSSProperties} />
+                </div>
                 <h2>Hi{user.name ? ` ${user.name}` : ""}, what are you craving?</h2>
                 <p className="hint">I know your food rules. Ask in English or Hinglish.</p>
                 <div className="suggestions">
-                  {SUGGESTIONS.map((s, i) => (
-                    <button key={s} className="chip-button" style={{ "--i": i } as React.CSSProperties} onClick={() => send(s)}>
-                      {s}
+                  {SUGGESTIONS.map(({ text, Art }, i) => (
+                    <button key={text} className="chip-button" style={{ "--i": i } as React.CSSProperties} onClick={() => send(text)}>
+                      <Art size={22} steam={false} />
+                      {text}
                     </button>
                   ))}
                 </div>
@@ -303,7 +312,11 @@ export function GenieChat({ user }: { user: PublicUser }) {
 
             {thinking && (
               <div className="genie-turn">
-                <span className="genie-avatar" aria-hidden>
+                <span className="genie-avatar thinking" aria-hidden>
+                  <svg className="smoke" viewBox="0 0 16 18">
+                    <path d="M4 17c-3-3 3-5 0-8s3-5 0-8" />
+                    <path d="M11 17c-3-3 3-5 0-8s3-5 0-8" />
+                  </svg>
                   <LampIcon size={15} />
                 </span>
                 <span className="shimmer">Genie is thinking</span>

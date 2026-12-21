@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { GenieChat } from "@/components/genie/genie-chat";
+import { Chai, Chilli, CurryLeaf, Handi, Jamun } from "@/components/food-art";
 import { LandingDemo } from "@/components/landing-demo";
 import { currentUser } from "@/lib/current-user";
 
@@ -54,7 +55,16 @@ async function HomeContent() {
             </li>
           </ul>
         </div>
-        <LandingDemo />
+        <div className="demo-stage">
+          <LandingDemo />
+          <div className="floaters" aria-hidden>
+            <Handi size={116} className="f-handi bob" style={{ "--i": 0 } as React.CSSProperties} />
+            <Chilli size={66} className="f-chilli bob" style={{ "--i": 1 } as React.CSSProperties} />
+            <Chai size={84} className="f-chai bob" style={{ "--i": 2 } as React.CSSProperties} />
+            <Jamun size={92} className="f-jamun bob" style={{ "--i": 3 } as React.CSSProperties} />
+            <CurryLeaf size={66} className="f-leaf bob" style={{ "--i": 4 } as React.CSSProperties} />
+          </div>
+        </div>
       </section>
       <p className="hint footer-note">
         Developers: the same eight tools are an MCP server at <code>/mcp</code> (Streamable HTTP, Bearer token from your
