@@ -4,6 +4,7 @@ import { createUser, profileInput } from "@/domain/users";
 import { startSession } from "@/lib/auth/session";
 import { hashPassword } from "@/lib/auth/password";
 import { json, readJson, route } from "@/lib/http";
+import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { publicUser } from "@/lib/user-view";
 
 const body = profileInput.extend({
@@ -13,6 +14,7 @@ const body = profileInput.extend({
 });
 
 export const POST = route(async (request: Request) => {
+  rateLimit(`signup:${clientIp(request)}`, 20, 60 * 60_000);
   const { password, ...input } = await readJson(request, body);
   const db = getDb();
   const user = await createUser(db, { ...input, passwordHash: await hashPassword(password) });

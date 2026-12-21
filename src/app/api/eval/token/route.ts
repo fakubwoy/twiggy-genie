@@ -3,6 +3,7 @@ import { getDb } from "@/db/client";
 import { createEvalUser, dietSchema } from "@/domain/users";
 import { issueToken } from "@/lib/auth/tokens";
 import { json, readJson, route } from "@/lib/http";
+import { clientIp, rateLimit } from "@/lib/rate-limit";
 
 // Contract endpoint for the contest's evaluation harness: every call creates a
 // fresh user with this profile and returns an MCP bearer token for it.
@@ -16,6 +17,8 @@ const body = z.object({
 const EVAL_TOKEN_DAYS = 30;
 
 export const POST = route(async (request: Request) => {
+  // Generous, because the evaluation harness may create many users quickly.
+  rateLimit(`eval-token:${clientIp(request)}`, 120, 60_000);
   const profile = await readJson(request, body);
   const db = getDb();
   const user = await createEvalUser(db, profile);
