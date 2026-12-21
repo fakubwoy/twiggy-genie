@@ -17,6 +17,7 @@
   --accent-hover: #275a31;
   --accent-ink: #fbfaf4;
   --accent-soft: #e4efdf;
+  --accent-text: var(--accent);
   --spice: #d9952b;
   --spice-soft: #fbefd3;
   --guard: #4b5bb8;
@@ -43,25 +44,29 @@
 }
 
 @media (prefers-color-scheme: dark) {
+  /* Night kitchen: roasted-brown darks, cream ink, a deep curry-leaf green for
+     fills (cream text on it passes AA), a softer leaf green for green text,
+     and the doodle wallpaper in faint turmeric. */
   :root {
-    --bg: #12150f;
-    --surface: #1a1e16;
-    --sunken: #21261c;
-    --ink: #eef0e6;
-    --muted: #a3a996;
-    --border: #2f3528;
-    --accent: #7cc489;
-    --accent-hover: #8fd29b;
-    --accent-ink: #0f1a10;
-    --accent-soft: #1f3223;
-    --spice: #f0b955;
-    --spice-soft: #33290f;
-    --guard: #a5b0ff;
-    --guard-soft: #222744;
-    --danger: #ff8a7a;
-    --pattern: rgba(124, 196, 137, 0.06);
-    --art-line: #efe4cc;
-    --shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.6);
+    --bg: #16110c;
+    --surface: #1f1812;
+    --sunken: #291f17;
+    --ink: #f2e6d0;
+    --muted: #b0a089;
+    --border: #3a2d21;
+    --accent: #356f3f;
+    --accent-hover: #3f7f4a;
+    --accent-ink: #f6ecd8;
+    --accent-text: #a3c47e;
+    --accent-soft: #26301c;
+    --spice: #eeb455;
+    --spice-soft: #3a2a13;
+    --guard: #a7aee0;
+    --guard-soft: #26243a;
+    --danger: #f0906f;
+    --shadow: 0 1px 0 rgba(0, 0, 0, 0.3), 0 10px 28px -12px rgba(0, 0, 0, 0.75);
+    --pattern: rgba(238, 180, 85, 0.05);
+    --art-line: #f2e6d0;
   }
   html {
     color-scheme: dark;
@@ -112,7 +117,7 @@ h2,
 }
 
 a {
-  color: var(--accent);
+  color: var(--accent-text);
   text-decoration: none;
 }
 a:hover {
@@ -164,7 +169,7 @@ pre,
   font-family: var(--font-sans);
   font-weight: 500;
   font-size: 0.95rem;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .nav {
   display: flex;
@@ -187,7 +192,7 @@ pre,
   height: 28px;
   border-radius: 50%;
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: 600;
   font-size: 0.8125rem;
 }
@@ -284,19 +289,19 @@ input:not([type="radio"]):not([type="checkbox"]):focus,
 select:focus,
 textarea:focus {
   outline: none;
-  border-color: var(--accent);
+  border-color: var(--accent-text);
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
 button:focus-visible,
 a:focus-visible,
 .choice:has(input:focus-visible),
 .chip:has(input:focus-visible) {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-text);
   outline-offset: 2px;
 }
 input[type="radio"],
 input[type="checkbox"] {
-  accent-color: var(--accent);
+  accent-color: var(--accent-text);
 }
 
 /* Diet cards: the checked card gets a ring drawn with box-shadow so nothing shifts. */
@@ -326,7 +331,7 @@ input[type="checkbox"] {
 }
 .choice:has(input:checked) {
   background: var(--accent-soft);
-  box-shadow: 0 0 0 2px var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-text);
   border-color: transparent;
 }
 .choice:has(input:checked)::after {
@@ -405,14 +410,14 @@ input[type="checkbox"] {
   font-size: 0.9375rem;
 }
 .success {
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 0.9375rem;
 }
 .saved {
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 0.9375rem;
   transition:
     opacity var(--d-base) var(--ease-out),
@@ -434,7 +439,7 @@ input[type="checkbox"] {
   font: inherit;
   font-weight: 600;
   font-size: 0.9375rem;
-  border: 1px solid var(--accent);
+  border: 1px solid var(--accent-text);
   border-radius: var(--radius-sm);
   background: var(--accent);
   color: var(--accent-ink);
@@ -556,7 +561,7 @@ input[type="checkbox"] {
 }
 .proof .icon.yes {
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .demo {
   background: var(--surface);
@@ -781,8 +786,8 @@ input[type="checkbox"] {
 }
 @media (hover: hover) and (pointer: fine) {
   .chip-button:hover {
-    border-color: var(--accent);
-    color: var(--accent);
+    border-color: var(--accent-text);
+    color: var(--accent-text);
     transition-delay: 0ms;
   }
 }
@@ -808,7 +813,7 @@ input[type="checkbox"] {
     box-shadow var(--d-fast) ease;
 }
 .composer:focus-within {
-  border-color: var(--accent);
+  border-color: var(--accent-text);
   box-shadow:
     0 0 0 3px var(--accent-soft),
     var(--shadow);
@@ -911,7 +916,7 @@ input[type="checkbox"] {
 .disc.ok {
   background: var(--accent-soft);
   border-color: transparent;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .disc.refused {
   background: var(--guard-soft);
@@ -1139,7 +1144,7 @@ input[type="checkbox"] {
   }
 }
 .stamp.placed {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .stamp.replaced {
   color: var(--muted);
@@ -1265,7 +1270,7 @@ input[type="checkbox"] {
   width: 40px;
   height: 40px;
   flex: none;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .check-ring::after {
   content: "";
