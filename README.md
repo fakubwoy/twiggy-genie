@@ -4,7 +4,7 @@ Order food by chatting. Twiggy Genie is a food-ordering commerce API, a remote M
 
 Built for AccioJob India AI Open, Round 2 (AI Engineer track).
 
-**Live:** https://web-production-36a8d3a5.up.railway.app (MCP server at `/mcp`)
+**Live:** https://twiggy-genie.up.railway.app (MCP server at `/mcp`)
 
 ## Feature status
 
