@@ -65,6 +65,11 @@ function matchesQuery(query: string | undefined, ...fields: string[]): boolean {
     .every((word) => haystack.includes(word));
 }
 
+// Kept small on purpose: every search result is resent to the model on each
+// later call in a turn, so result size drives agent cost and latency.
+const DEFAULT_LIMIT = 6;
+const TOP_DISHES = 3;
+
 /**
  * Pure filtering over already-loaded rows, so the rules are unit-testable
  * without a database. Dishes the user cannot eat (diet or allergen) are never
@@ -101,12 +106,12 @@ export function filterCatalog(
       ...summary,
       fastest_eta_minutes: Math.min(...matching.map((d) => d.eta_minutes)),
       matching_dish_count: matching.length,
-      top_dishes: [...matching].sort((a, b) => b.rating - a.rating).slice(0, 5),
+      top_dishes: [...matching].sort((a, b) => b.rating - a.rating).slice(0, TOP_DISHES),
     });
   }
   return results
     .sort((a, b) => b.rating - a.rating || a.fastest_eta_minutes - b.fastest_eta_minutes)
-    .slice(0, f.limit ?? 10);
+    .slice(0, f.limit ?? DEFAULT_LIMIT);
 }
 
 /**
