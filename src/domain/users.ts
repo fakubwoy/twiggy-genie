@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { users, type User } from "@/db/schema";
 import type { Db } from "@/db/types";
@@ -17,6 +18,12 @@ export const profileInput = z.object({
   name: z.string().max(80).optional(),
 });
 export type ProfileInput = z.infer<typeof profileInput>;
+
+// For edits. Every field is optional and allergens has no default: with the
+// default, Zod would fill in [] for a missing field and an edit that only
+// changes diet would silently wipe the user's allergens.
+export const profilePatch = profileInput.extend({ allergens: z.array(z.string().max(40)).max(20) }).partial();
+export type ProfilePatch = z.infer<typeof profilePatch>;
 
 export interface NewUser extends ProfileInput {
   email: string;
@@ -48,6 +55,31 @@ export async function createUser(db: Db, input: NewUser): Promise<User> {
     if (isUniqueViolation(err)) throw new DomainError("INVALID_INPUT", "An account with that email already exists.");
     throw err;
   }
+}
+
+/**
+ * Edits the profile. Only fields that are sent change. No cart clean-up is
+ * needed: diet, allergens, city and open status are re-checked on preview and
+ * place, and the confirmation hash includes the address, so a pending
+ * confirmation stops matching if the address changes.
+ */
+export async function updateProfile(db: Db, userId: string, input: ProfilePatch): Promise<User> {
+  const changes: Partial<typeof users.$inferInsert> = {};
+  if (input.name !== undefined) changes.name = input.name.trim() || null;
+  if (input.address !== undefined) changes.address = input.address.trim();
+  if (input.diet !== undefined) changes.diet = input.diet;
+  if (input.allergens !== undefined) changes.allergens = normalizeAllergens(input.allergens);
+  if (input.budget !== undefined) changes.defaultBudget = input.budget;
+  if (input.city !== undefined) {
+    const city = normalizeCity(input.city);
+    Object.assign(changes, { city, ...CITY_CENTERS[city] });
+  }
+  if (Object.keys(changes).length === 0) {
+    const [user] = await db.select().from(users).where(eq(users.id, userId));
+    return user;
+  }
+  const [user] = await db.update(users).set(changes).where(eq(users.id, userId)).returning();
+  return user;
 }
 
 /** Throwaway user for the evaluation harness: random email, no password. */
