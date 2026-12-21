@@ -9,7 +9,7 @@ import type { PlaceOrderInput } from "./checkout";
  */
 
 export const searchInput = z.object({
-  query: z.string().max(100).optional().describe("Words to match in dish names, cuisine or restaurant name, e.g. 'biryani'"),
+  query: z.string().max(100).optional().describe("Words that must appear in a dish name, cuisine or restaurant name, e.g. 'biryani'. Not for diet or allergy words: those filters are applied automatically."),
   cuisine: z.string().max(40).optional().describe("Exact cuisine, e.g. 'South Indian', 'Chinese', 'Biryani', 'Desserts'"),
   veg_only: z.boolean().optional().describe("Only pure-veg dishes (the user's own diet is always enforced anyway)"),
   max_price: z.number().int().positive().optional().describe("Maximum price of a single dish in rupees"),

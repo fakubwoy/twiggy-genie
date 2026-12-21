@@ -23,9 +23,15 @@ config({ path: ".env.local" });
  * Writes evals/results/<model>-<time>.json (full transcripts) and evals/RESULTS.md.
  */
 
-// USD per 1M tokens, list prices checked 21 Dec 2026 (Google AI and GroqCloud pricing via third-party trackers).
+// USD per 1M tokens, standard tier. Official Gemini prices from aistudio.google.com/docs/pricing
+// (checked 21 Dec 2026); gemini-3.5-flash is no longer listed there, so its figure is from
+// third-party trackers. Implicit caching bills repeated prompt prefixes at about 10%, and the
+// OpenAI-compatible endpoint does not report it, so these costs are upper bounds.
 const PRICES: Record<string, { input: number; output: number }> = {
   "gemini-3.5-flash": { input: 1.5, output: 9 },
+  "gemini-3.8-flash": { input: 0.75, output: 3.75 }, // doubles on 1 Jan 2027
+  "gemini-3.5-flash-lite": { input: 0.3, output: 2.5 },
+  "gemini-3.1-flash-lite": { input: 0.25, output: 1.5 },
   "openai/gpt-oss-120b": { input: 0.15, output: 0.6 },
 };
 

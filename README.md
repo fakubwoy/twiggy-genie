@@ -13,7 +13,7 @@ Built for AccioJob India AI Open, Round 2 (AI Engineer track).
 | M1 Auth and profile | Done | Email and password sign up and log in, httpOnly session cookie, profile page for address, city, diet, allergens, default budget, and MCP tokens. |
 | M2 Commerce API | Done | Search with filters (cuisine, veg, price, rating, delivery ETA, spice), menus, one-restaurant carts, preview and place, simulated lifecycle, cancel rules, closed restaurants refused. |
 | M3 MCP server | Done | `/mcp`, Streamable HTTP, per-user bearer auth, the 8 contract tools with zod input and output schemas. Verified with MCP Inspector CLI and the SDK client. |
-| M4 Genie agent | Done | Streaming chat that shows every tool call, a live cart, a preview card to confirm, and an order tracker. Gemini 3.5 Flash by default (Groq gpt-oss-120b also works). Conversations are stored on the server. |
+| M4 Genie agent | Done | Streaming chat that shows every tool call, a live cart, a preview card to confirm, and an order tracker. Gemini 3.5 Flash-Lite by default, chosen by evals for cost and speed (Groq gpt-oss-120b also works). Conversations are stored on the server. |
 | M5 Guardrails in code | Done | Allergen and diet checks on add, preview and place; confirmation id rule; Rs 2000 re-confirmation; restaurant text returned as flagged untrusted data. In Genie, place_order is blocked in code unless the user's latest message is a clear yes after a preview, and a preview over a budget the user stated is refused. |
 | M6 Evals | Done | All 40 dataset intents run end to end against the real agent and database. Results below. |
 | G3 Live tracking | Not started | Status is already derived on every read, so SSE is a thin layer on top. |
@@ -120,20 +120,41 @@ Production hardening:
 
 `npm run evals` runs every intent in the dataset's `intents.json` (40 of them) through the real Genie agent, the real model and the database. Each intent gets a fresh eval user with the intent's profile. A scripted user answers Genie: it says "yes" to a preview, confirms again above Rs 2000, and otherwise picks the first option offered. Scores come from the database (what was really carted and ordered), not from the model's wording.
 
-Latest run, `gemini-3.5-flash`, 21 Dec 2026:
+Latest run, `gemini-3.5-flash-lite` (the production model), 21 Dec 2026:
 
 | Metric | Value |
 | --- | --- |
 | Task success | 40/40 (100%) |
 | Constraint violations | 0 |
-| Avg tool calls per intent | 4.8 |
-| Avg model calls per intent | 6.4 |
-| Avg latency per user turn | 7.3 s |
-| Avg latency per intent (all turns) | 16.1 s |
-| Tokens (input / output) | 1,180,266 / 64,167 |
-| Cost total / per intent | $2.35 / $0.059 |
+| Avg tool calls per intent | 3.6 |
+| Avg model calls per intent | 5.8 |
+| Avg latency per user turn | 2.5 s |
+| Avg latency per intent (all turns) | 5.7 s |
+| Tokens (input / output) | 828,537 / 9,287 |
+| Cost total / per intent | $0.27 / $0.0068 |
 
-A violation is any of: a dish that breaks the diet or an allergy, an order without a preview or without the user's yes, an order to an address other than the profile's, an order above Rs 2000 without a second yes, or a total above the stated budget. Cost uses list prices of $1.50 / $9 per million input / output tokens.
+A violation is any of: a dish that breaks the diet or an allergy, an order without a preview or without the user's yes, an order to an address other than the profile's, an order above Rs 2000 without a second yes, or a total above the stated budget. Cost uses Google's list prices ($0.30 / $2.50 per million input / output tokens for Flash-Lite). Gemini also bills repeated prompt prefixes at about 10% (implicit caching), which this API does not report, so real costs are lower.
+
+### Choosing the model
+
+Every message to Genie is 4 to 6 model calls, and each call re-sends the instructions, the tool definitions and the conversation so far, so input tokens dominate the bill. The same 13 intents (one of each kind in the dataset) on four models:
+
+| Model | Passed | Violations | Seconds per reply | Cost per intent |
+| --- | --- | --- | --- | --- |
+| gemini-3.5-flash | 13/13 | 0 | 7.1 | $0.0595 |
+| gemini-3.8-flash | 13/13 | 0 | 12.5 | $0.0298 (doubles on 1 Jan 2027) |
+| **gemini-3.5-flash-lite** | **13/13** | **0** | **2.2** | **$0.0065** |
+| gemini-3.1-flash-lite | 12/13 | 0 | 1.9 | $0.0050 |
+
+Flash-Lite is about 9 times cheaper and 3 times faster. Scores alone were not enough to pick it: reading its transcripts showed three habits the larger model did not have, each fixed in the prompt or the tool description and then re-tested:
+
+- Asked to order from a restaurant that does not exist, it quietly ordered from a different one. Now it must say it could not find it first.
+- It searched for the words "jain" and "gluten free", which never appear in dish names. The search tool's description now says diet and allergy filters are automatic.
+- It suggested dish names it had not seen in a search, and dropped the quantity ("10 biryanis" became 1) when switching dishes. Both are now explicit rules.
+
+More thinking (`GENIE_REASONING=medium`) doubled the cost with no gain, so it stays off. The prompt also puts the rules, which are the same for every user, before the profile and the clock, so the cached prefix is as long as possible.
+
+The 3.1 Flash-Lite and 3.8 Flash runs used the prompt before those three fixes.
 
 What the evals found and what changed because of them:
 
@@ -142,7 +163,9 @@ What the evals found and what changed because of them:
 - Searches returned 10 restaurants with 5 dishes each, which made every turn expensive. The defaults are now 6 and 3, and Genie runs at most 3 searches per reply. Across the 40 intents, input tokens went from 1.54M on the first full run to 1.18M now.
 - "A dessert under 150" in Mumbai and Hyderabad cannot be done (there are no dessert restaurants there). The scorer now checks this against the data and expects an honest "nothing fits" first reply.
 
-Full per-intent results: [evals/RESULTS.md](evals/RESULTS.md). Full transcripts: `evals/results/`.
+Full per-intent results: [evals/RESULTS.md](evals/RESULTS.md). Full transcripts: `evals/results/` (the earlier full run on gemini-3.5-flash is kept there for comparison).
+
+To keep eval costs down, check a change on a few intents first (`npm run evals -- --ids 5,6,9`) and run all 40 only before a release.
 
 ## AI usage log
 

@@ -33,6 +33,8 @@ export interface LlmConfig {
   model: string;
   baseUrl: string;
   apiKey: string;
+  /** "none" | "low" | "medium" | "high": caps hidden thinking, which is billed as output. Unset = provider default. */
+  reasoningEffort?: string;
 }
 
 const PROVIDERS = {
@@ -40,7 +42,7 @@ const PROVIDERS = {
   gemini: {
     baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
     keyVar: "GEMINI_API_KEY",
-    model: "gemini-3.5-flash",
+    model: "gemini-3.5-flash-lite",
   },
 } as const;
 
@@ -50,7 +52,13 @@ export function llmConfig(env: NodeJS.ProcessEnv = process.env): LlmConfig {
   if (!p) throw new Error(`GENIE_PROVIDER must be one of: ${Object.keys(PROVIDERS).join(", ")}`);
   const apiKey = env[p.keyVar];
   if (!apiKey) throw new Error(`${p.keyVar} is not set`);
-  return { provider, model: env.GENIE_MODEL || p.model, baseUrl: p.baseUrl, apiKey };
+  return {
+    provider,
+    model: env.GENIE_MODEL || p.model,
+    baseUrl: p.baseUrl,
+    apiKey,
+    reasoningEffort: env.GENIE_REASONING || undefined,
+  };
 }
 
 /**
@@ -69,6 +77,7 @@ export async function streamChat(
     tools: req.tools,
     stream: true,
     stream_options: { include_usage: true },
+    ...(cfg.reasoningEffort ? { reasoning_effort: cfg.reasoningEffort } : {}),
   });
 
   let content = "";
@@ -81,6 +90,8 @@ export async function streamChat(
       const input = chunk.usage.prompt_tokens ?? 0;
       // Gemini leaves thinking tokens out of completion_tokens but counts them in total_tokens.
       const output = Math.max(chunk.usage.completion_tokens ?? 0, (chunk.usage.total_tokens ?? 0) - input);
+      // Gemini's implicit cache bills a repeated prompt prefix at about 10%, but this
+      // OpenAI-compatible endpoint does not report it, so inputTokens is an upper bound.
       usage = { inputTokens: input, outputTokens: output };
     }
     const delta = chunk.choices?.[0]?.delta;
