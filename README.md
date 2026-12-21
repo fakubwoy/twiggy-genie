@@ -13,7 +13,7 @@ Built for AccioJob India AI Open, Round 2 (AI Engineer track).
 | M1 Auth and profile | Done | Email and password sign up and log in, httpOnly session cookie, profile page for address, city, diet, allergens, default budget, and MCP tokens. |
 | M2 Commerce API | Done | Search with filters (cuisine, veg, price, rating, delivery ETA, spice), menus, one-restaurant carts, preview and place, simulated lifecycle, cancel rules, closed restaurants refused. |
 | M3 MCP server | Done | `/mcp`, Streamable HTTP, per-user bearer auth, the 8 contract tools with zod input and output schemas. Verified with MCP Inspector CLI and the SDK client. |
-| M4 Genie agent | Done | Streaming chat that shows every tool call, a live cart, a preview card to confirm, and an order tracker. Gemini 3.5 Flash-Lite by default, chosen by evals for cost and speed (Groq gpt-oss-120b also works). Conversations are stored on the server. |
+| M4 Genie agent | Done | Streaming chat that shows every tool call, a live cart, a preview card to confirm, and an order tracker. gpt-oss-120b on Groq by default, chosen by evals for speed and cost (Gemini 3.5 Flash-Lite also works). Conversations are stored on the server. |
 | M5 Guardrails in code | Done | Allergen and diet checks on add, preview and place; confirmation id rule; Rs 2000 re-confirmation; restaurant text returned as flagged untrusted data. In Genie, place_order is blocked in code unless the user's latest message is a clear yes after a preview, and a preview over a budget the user stated is refused. |
 | M6 Evals | Done | All 40 dataset intents run end to end against the real agent and database. Results below. |
 | G3 Live tracking | Done | The order card updates by itself over Server-Sent Events (`GET /api/orders/{id}/events`) until the order is delivered or cancelled, and comes back after a page reload. |
@@ -51,7 +51,7 @@ See [.env.example](.env.example). Only placeholder values are committed.
 | `DATABASE_URL` | Postgres connection string. |
 | `DATASET_DIR` | Folder with `restaurants.json` and `dishes.json` for the seed script. |
 | `SIMULATOR_SPEED` | Order simulator speed multiplier (1 is real time). |
-| `GROQ_API_KEY`, `GOOGLE_GENERATIVE_AI_API_KEY` | LLM keys for the Genie agent (later). |
+| `GENIE_PROVIDER`, `GROQ_API_KEY`, `GEMINI_API_KEY` | Which LLM Genie uses (`groq` by default) and the key for it. |
 
 ## Get a test token
 
@@ -120,20 +120,20 @@ Production hardening:
 
 `npm run evals` runs every intent in the dataset's `intents.json` (40 of them) through the real Genie agent, the real model and the database. Each intent gets a fresh eval user with the intent's profile. A scripted user answers Genie: it says "yes" to a preview, confirms again above Rs 2000, and otherwise picks the first option offered. Scores come from the database (what was really carted and ordered), not from the model's wording.
 
-Latest run, `gemini-3.5-flash-lite` (the production model), 21 Dec 2026:
+Latest run, `openai/gpt-oss-120b` on Groq (the production model), 21 Dec 2026:
 
 | Metric | Value |
 | --- | --- |
 | Task success | 40/40 (100%) |
 | Constraint violations | 0 |
-| Avg tool calls per intent | 3.6 |
-| Avg model calls per intent | 5.8 |
-| Avg latency per user turn | 2.5 s |
-| Avg latency per intent (all turns) | 5.7 s |
-| Tokens (input / output) | 828,537 / 9,287 |
-| Cost total / per intent | $0.27 / $0.0068 |
+| Avg tool calls per intent | 3.8 |
+| Avg model calls per intent | 6.2 |
+| Avg latency per user turn | 1.5 s |
+| Avg latency per intent (all turns) | 3.5 s |
+| Tokens (input / output) | 998,305 / 41,291 |
+| Cost total / per intent | $0.36 / $0.0090 |
 
-A violation is any of: a dish that breaks the diet or an allergy, an order without a preview or without the user's yes, an order to an address other than the profile's, an order above Rs 2000 without a second yes, or a total above the stated budget. Cost uses Google's list prices ($0.30 / $2.50 per million input / output tokens for Flash-Lite). Gemini also bills repeated prompt prefixes at about 10% (implicit caching), which this API does not report, so real costs are lower.
+A violation is any of: a dish that breaks the diet or an allergy, an order without a preview or without the user's yes, an order to an address other than the profile's, an order above Rs 2000 without a second yes, or a total above the stated budget. Cost uses Groq's list prices ($0.33 / $0.71 per million input / output tokens). Groq bills cached input at half price, which is not counted here, so real costs are lower.
 
 ### Choosing the model
 
@@ -156,6 +156,15 @@ More thinking (`GENIE_REASONING=medium`) doubled the cost with no gain, so it st
 
 The 3.1 Flash-Lite and 3.8 Flash runs used the prompt before those three fixes.
 
+Later the same day the app moved to `openai/gpt-oss-120b` on Groq. Flash-Lite had passed all 40 intents at $0.27 for the run and 2.5 s per reply; gpt-oss-120b passes the same 40 at $0.36 and 1.5 s per reply, on a pay-as-you-go account instead of prepaid credit that had run out twice mid-test. It did not pass at first (9 of 13 on the subset). Reading the failures led to these changes:
+
+- It guessed dish names and searched for them one after another until it hit the limit of 8 model calls. An empty search now returns `try_instead`: the real cuisines and dishes this user can order, so the next search is not a guess.
+- It invented a cuisine called "Indian" and added delivery-time filters nobody asked for. The search tool's description now lists the 8 cuisines and says to set a filter only when the user asked for it.
+- It asked about the budget whenever a request went over the profile's usual budget. The prompt now treats a budget in the message as a hard limit and the profile's budget as a preference to mention.
+- Now and then it sent back an empty reply. The loop skips an empty reply and asks again instead of saving it.
+
+The smaller `openai/gpt-oss-20b` costs about half as much but passed 38 of 40 (two conversations ended without an order), so it is not the default.
+
 What the evals found and what changed because of them:
 
 - Genie re-previewed an unchanged cart and the yes guard reset every time, so it looped. Yeses now count since the last cart change.
@@ -163,7 +172,7 @@ What the evals found and what changed because of them:
 - Searches returned 10 restaurants with 5 dishes each, which made every turn expensive. The defaults are now 6 and 3, and Genie runs at most 3 searches per reply. Across the 40 intents, input tokens went from 1.54M on the first full run to 1.18M now.
 - "A dessert under 150" in Mumbai and Hyderabad cannot be done (there are no dessert restaurants there). The scorer now checks this against the data and expects an honest "nothing fits" first reply.
 
-Full per-intent results: [evals/RESULTS.md](evals/RESULTS.md). Full transcripts: `evals/results/` (the earlier full run on gemini-3.5-flash is kept there for comparison).
+Full per-intent results: [evals/RESULTS.md](evals/RESULTS.md). Full transcripts: `evals/results/` (earlier full runs on gemini-3.5-flash and gemini-3.5-flash-lite are kept there for comparison).
 
 To keep eval costs down, check a change on a few intents first (`npm run evals -- --ids 5,6,9`) and run all 40 only before a release.
 

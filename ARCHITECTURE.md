@@ -202,6 +202,17 @@ Status is a pure function of time since `placed_at`: ACCEPTED after 1 minute, PR
 
 SSE rather than WebSockets: updates only go from server to browser, SSE is plain HTTP so the existing session auth works unchanged, and reconnecting is built into the browser.
 
+### The model, and helping a cheaper one behave
+
+Genie talks to the model through one small client for the OpenAI chat format (`src/agent/llm.ts`), so the provider is an environment variable. The default is `openai/gpt-oss-120b` on Groq: it passes all 40 eval intents at about 1.5 s per reply and under one US cent per order. Gemini 3.5 Flash-Lite passes the same evals and can be switched in with `GENIE_PROVIDER=gemini`.
+
+A cheaper, open model makes more small mistakes, so the code carries more of the weight instead of the prompt:
+
+- An empty search returns `try_instead`: the real cuisines and dishes this user is allowed to order (`tryInstead` in `src/domain/catalog.ts`). Without it the model guessed dish names and searched until it ran out of its 8 calls.
+- The search tool's input description lists the 8 cuisines that exist, because the model kept inventing "Indian".
+- If the model sends back nothing at all (no text, no tool call), the loop does not save that reply and asks again. If every attempt is empty, the user gets an apology instead of silence.
+- A budget the user states ("under 300") caps the order total in code. It applies to the current order only: once an order is placed, an older budget in the same conversation is forgotten (`statedBudget` in `src/agent/guards.ts`).
+
 ### The interface
 
 The whole UI is drawn for this project: no icon library, no component kit, no animation library.

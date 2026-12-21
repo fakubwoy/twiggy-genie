@@ -32,7 +32,9 @@ const PRICES: Record<string, { input: number; output: number }> = {
   "gemini-3.8-flash": { input: 0.75, output: 3.75 }, // doubles on 1 Jan 2027
   "gemini-3.5-flash-lite": { input: 0.3, output: 2.5 },
   "gemini-3.1-flash-lite": { input: 0.25, output: 1.5 },
-  "openai/gpt-oss-120b": { input: 0.15, output: 0.6 },
+  // Groq, from console.groq.com/docs/model/<id> (checked 21 Dec 2026). Cached input is half price.
+  "openai/gpt-oss-120b": { input: 0.33, output: 0.71 },
+  "openai/gpt-oss-20b": { input: 0.17, output: 0.36 },
 };
 
 interface Result {
