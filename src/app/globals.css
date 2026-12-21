@@ -22,6 +22,9 @@
   --guard: #4b5bb8;
   --guard-soft: #e9ebf8;
   --danger: #b42318;
+  --art-line: #2a2118;
+  --art-paper: var(--surface);
+  --pattern: rgba(47, 107, 58, 0.075);
   --radius: 14px;
   --radius-sm: 10px;
   --shadow: 0 1px 0 rgba(28, 33, 23, 0.04), 0 8px 24px -12px rgba(28, 33, 23, 0.18);
@@ -35,8 +38,8 @@
   --d-slow: 420ms;
 
   --font-serif: var(--font-display), Georgia, serif;
-  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-sans: var(--font-ui), system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -56,6 +59,8 @@
     --guard: #a5b0ff;
     --guard-soft: #222744;
     --danger: #ff8a7a;
+    --pattern: rgba(124, 196, 137, 0.06);
+    --art-line: #efe4cc;
     --shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.6);
   }
   html {
@@ -83,6 +88,18 @@ body {
   font-size: 15px;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
+}
+/* The food doodle wallpaper: a line-art tile used as a mask, so one colour
+   token tints it for light and dark. It drifts very slowly. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: -240px;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--pattern);
+  mask: url(/food-pattern.svg) 0 0 / 240px 240px repeat;
+  animation: wallpaper-drift 90s linear infinite;
 }
 
 h1,
@@ -1223,6 +1240,7 @@ input[type="checkbox"] {
 }
 .cart-total .amount {
   font-family: var(--font-serif);
+  font-weight: 400;
   font-size: 1.375rem;
   font-variant-numeric: tabular-nums;
 }
@@ -1606,5 +1624,347 @@ input[type="checkbox"] {
   to {
     opacity: 1;
     transform: rotate(-4deg);
+  }
+}
+
+/* ---------- Food art (src/components/food-art.tsx) ---------- */
+.art {
+  display: block;
+  overflow: visible;
+  flex: none;
+}
+/* Animated parts rotate and scale around their own box, not the SVG's corner. */
+.art-steam path,
+.art-shine,
+.art-sway,
+.art-flame path,
+.art-wheel,
+.art-pop {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.art-steam path {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2;
+  stroke-linecap: round;
+  opacity: 0;
+  animation: steam 3s ease-in-out infinite;
+}
+.art-steam path:nth-child(2) {
+  animation-delay: 1s;
+}
+.art-steam path:nth-child(3) {
+  animation-delay: 2s;
+}
+.art-shine {
+  opacity: 0.75;
+  animation: shine 3.2s ease-in-out infinite;
+}
+.art-shine.late {
+  animation-delay: 1.6s;
+}
+.art-sway {
+  animation: sway 4s ease-in-out infinite alternate;
+}
+.art-flame path {
+  transform-origin: 50% 100%; /* flames flicker from their base */
+  animation: flicker 0.5s ease-in-out infinite alternate;
+}
+.art-flame path:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.art-wheel {
+  animation: spin 0.7s linear infinite;
+}
+.art-road {
+  animation: road 0.7s linear infinite;
+}
+.art-ride {
+  animation: ride 0.35s ease-in-out infinite alternate;
+}
+.art-speed {
+  animation: shine 0.7s ease-in-out infinite;
+}
+.art-pop {
+  animation: pop 500ms var(--ease-out) 200ms both;
+}
+.bob {
+  animation: bob 5s ease-in-out infinite alternate;
+  animation-delay: calc(var(--i, 0) * -1.3s);
+}
+
+/* Landing: dishes float around the demo card. */
+.demo-stage {
+  position: relative;
+}
+.demo-stage .demo {
+  position: relative;
+  z-index: 1;
+}
+.floaters {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.floaters > * {
+  position: absolute;
+  z-index: 2;
+  filter: drop-shadow(0 6px 10px rgba(28, 33, 23, 0.12));
+}
+.floaters .f-handi {
+  top: -52px;
+  left: -44px;
+}
+.floaters .f-chilli {
+  top: -30px;
+  right: -26px;
+  z-index: 0;
+}
+.floaters .f-chai {
+  bottom: -30px;
+  left: -40px;
+}
+.floaters .f-jamun {
+  bottom: -40px;
+  right: -22px;
+}
+.floaters .f-leaf {
+  top: 42%;
+  right: -46px;
+  z-index: 0;
+}
+.food-strip {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 2rem;
+  align-items: flex-end;
+}
+
+/* Chat empty state: a little table of food. */
+.empty-scene {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.25rem;
+  margin-bottom: -0.25rem;
+}
+.empty-scene .art {
+  filter: drop-shadow(0 6px 10px rgba(28, 33, 23, 0.1));
+}
+.chip-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+.chip-button .art {
+  margin-left: -0.375rem;
+  transition: transform var(--d-base) var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .chip-button:hover .art {
+    transform: rotate(-8deg) scale(1.12);
+  }
+}
+
+/* Thinking: the lamp lets out a little genie smoke. */
+.genie-avatar.thinking {
+  position: relative;
+  overflow: visible;
+}
+.genie-avatar .smoke {
+  position: absolute;
+  top: -15px;
+  left: 9px;
+  width: 16px;
+  height: 18px;
+}
+.genie-avatar .smoke path {
+  fill: none;
+  stroke: var(--spice);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  opacity: 0;
+  animation: steam 1.8s ease-in-out infinite;
+}
+.genie-avatar .smoke path:nth-child(2) {
+  animation-delay: 0.9s;
+}
+
+/* Cart: a dish icon on every line, and an empty plate when there is nothing. */
+.cart-lines li {
+  grid-template-columns: auto auto 1fr auto;
+}
+.dish-art {
+  animation: pop 420ms var(--ease-out) both;
+}
+.line-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+.cart-empty {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* Order card: a scene for the current stage, and the spice burst. */
+.stage-scene {
+  display: grid;
+  place-items: center;
+  height: 84px;
+  margin: 0.25rem 0 0.5rem;
+  border-radius: var(--radius-sm);
+  background: var(--sunken);
+  overflow: hidden;
+}
+.stage-scene > .art {
+  animation: scene-in var(--d-slow) var(--ease-out) both;
+}
+.check-ring {
+  position: relative;
+}
+.spice-burst {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  pointer-events: none;
+}
+.spice-burst i {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  background: var(--c);
+  border-radius: 50%;
+  opacity: 0;
+  animation: burst 900ms var(--ease-out) both;
+  animation-delay: calc(120ms + var(--i) * 15ms);
+}
+.spice-burst i.leaf {
+  width: 10px;
+  height: 6px;
+  border-radius: 0 100% 0 100%;
+}
+.spice-burst i.chilli {
+  width: 12px;
+  height: 4px;
+  border-radius: 4px 999px 999px 4px;
+}
+
+@media (max-width: 1023px) {
+  .floaters .f-leaf,
+  .floaters .f-chilli {
+    display: none;
+  }
+}
+@media (max-width: 520px) {
+  .floaters {
+    display: none;
+  }
+}
+
+@keyframes wallpaper-drift {
+  to {
+    transform: translate(240px, 240px);
+  }
+}
+@keyframes steam {
+  0% {
+    opacity: 0;
+    transform: translateY(4px) scaleY(0.8);
+  }
+  35% {
+    opacity: 0.6;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-9px) scaleY(1.1);
+  }
+}
+@keyframes shine {
+  50% {
+    opacity: 0.2;
+  }
+}
+@keyframes sway {
+  from {
+    transform: rotate(-5deg);
+  }
+  to {
+    transform: rotate(5deg);
+  }
+}
+@keyframes flicker {
+  to {
+    transform: scaleY(0.8) scaleX(1.08);
+  }
+}
+@keyframes road {
+  to {
+    transform: translateX(-24px);
+  }
+}
+@keyframes ride {
+  to {
+    transform: translateY(-1px);
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4) rotate(-12deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes bob {
+  from {
+    transform: translateY(0) rotate(-2deg);
+  }
+  to {
+    transform: translateY(-8px) rotate(2deg);
+  }
+}
+@keyframes scene-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes burst {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(0.3);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) rotate(var(--r)) scale(1);
+  }
+}
+
+/* Reduced motion: the food sits still, steam shows as a faint static wisp. */
+@media (prefers-reduced-motion: reduce) {
+  body::before,
+  .art-sway,
+  .art-flame path,
+  .art-wheel,
+  .art-road,
+  .art-ride,
+  .art-shine,
+  .art-speed,
+  .bob {
+    animation: none;
+  }
+  .art-steam path,
+  .genie-avatar .smoke path {
+    animation: none;
+    opacity: 0.35;
+  }
+  .spice-burst {
+    display: none;
   }
 }

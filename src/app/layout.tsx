@@ -1,23 +1,21 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono, Young_Serif } from "next/font/google";
+import { Anek_Latin, Rozha_One } from "next/font/google";
 import Link from "next/link";
 import { Suspense } from "react";
+import { InkFilter } from "@/components/food-art";
 import { LampIcon } from "@/components/icons";
 import { UserNav } from "@/components/user-nav";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+// Both faces come from Indian type designers. Anek Latin (Ek Type) is the UI
+// text; Rozha One, a high-contrast display face with Devanagari roots, is only
+// for headings, the brand and order totals.
+const ui = Anek_Latin({
+  variable: "--font-ui",
   subsets: ["latin"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
-
-// The serif is only for headings, the brand and order totals.
-const display = Young_Serif({
+const display = Rozha_One({
   variable: "--font-display",
   weight: "400",
   subsets: ["latin"],
@@ -30,8 +28,9 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} ${display.variable}`}>
+    <html lang="en" className={`${ui.variable} ${display.variable}`}>
       <body>
+        <InkFilter />
         <header className="site-header">
           <Link href="/" className="brand">
             Twiggy <LampIcon className="lamp" /> <b>Genie</b>
