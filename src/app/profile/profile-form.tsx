@@ -1,0 +1,60 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { ProfileFields, profileBody, type ProfileValues } from "@/components/profile-fields";
+import { sendJson } from "@/lib/api-client";
+import type { PublicUser } from "@/lib/current-user";
+
+function toValues(user: PublicUser): ProfileValues {
+  return {
+    name: user.name ?? "",
+    city: user.city,
+    address: user.address,
+    diet: user.diet,
+    allergens: user.allergens,
+    budget: user.default_budget == null ? "" : String(user.default_budget),
+  };
+}
+
+export function ProfileForm({ user }: { user: PublicUser }) {
+  const router = useRouter();
+  const [values, setValues] = useState(() => toValues(user));
+  const [version, setVersion] = useState(0);
+  const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setStatus(null);
+    try {
+      const { user: saved } = await sendJson<{ user: PublicUser }>("/api/me", profileBody(values), "PATCH");
+      // Show what the server stored (allergens come back normalised, e.g. "milk" becomes "dairy").
+      setValues(toValues(saved));
+      setVersion((v) => v + 1); // remount the fields so the free-text allergen box picks up the new list
+      setStatus({ ok: true, text: "Saved. Genie uses these settings from your next message." });
+      router.refresh();
+    } catch (err) {
+      setStatus({ ok: false, text: (err as Error).message });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form className="card form" onSubmit={save}>
+      <h1>Your profile</h1>
+      <p className="hint">Signed in as {user.email}</p>
+      <ProfileFields key={version} values={values} onChange={setValues} />
+      {status && (
+        <p className={status.ok ? "success" : "error"} role="status">
+          {status.text}
+        </p>
+      )}
+      <button className="button" disabled={busy}>
+        {busy ? "Saving..." : "Save profile"}
+      </button>
+    </form>
+  );
+}
