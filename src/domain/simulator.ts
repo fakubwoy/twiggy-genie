@@ -62,3 +62,10 @@ export function deriveStatus(order: SimulatedOrder, now: Date, speed = 1): Order
 
 /** Orders can be cancelled until the kitchen starts cooking. */
 export const CANCELLABLE: readonly OrderStatus[] = ["PLACED", "ACCEPTED"];
+
+/** When the order next changes stage, or null once it is delivered or cancelled. Live tracking sleeps until then. */
+export function nextStageAt(order: SimulatedOrder, now: Date, speed = 1): Date | null {
+  if (order.cancelledAt) return null;
+  const s = scheduleFor(order, speed);
+  return [s.acceptedAt, s.preparingAt, s.outForDeliveryAt, s.deliveredAt].find((at) => at > now) ?? null;
+}

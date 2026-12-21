@@ -2,7 +2,7 @@ import { and, desc, eq, inArray } from "drizzle-orm";
 import { orderItems, orders, restaurants, type Order, type User } from "@/db/schema";
 import type { Db } from "@/db/types";
 import { DomainError } from "./errors";
-import { CANCELLABLE, deriveStatus, scheduleFor, simulatorSpeed } from "./simulator";
+import { CANCELLABLE, deriveStatus, nextStageAt, scheduleFor, simulatorSpeed } from "./simulator";
 import { sanitizeText } from "./untrusted";
 import type { OrderView } from "./views";
 
@@ -82,6 +82,21 @@ export function trackOrder(db: Db, user: User, orderId?: string, now = new Date(
   return getOrderView(db, user, orderId, now);
 }
 
+/**
+ * For live tracking: the order as the user sees it, plus when the simulator will
+ * next move it (null once it is delivered or cancelled, so the stream can end).
+ */
+export async function watchOrder(
+  db: Db,
+  user: User,
+  orderId: string,
+  now = new Date(),
+): Promise<{ view: OrderView; nextAt: Date | null }> {
+  const view = await getOrderView(db, user, orderId, now);
+  const order = await findOrder(db, user, orderId);
+  return { view, nextAt: nextStageAt(order, now, simulatorSpeed()) };
+}
+
 /** Cancellation is allowed until the kitchen starts preparing (PLACED or ACCEPTED). */
 export async function cancelOrder(db: Db, user: User, orderId: string, now = new Date()): Promise<OrderView> {
   const order = await syncStatus(db, await findOrder(db, user, orderId), now);
@@ -105,12 +120,12 @@ export async function cancelOrder(db: Db, user: User, orderId: string, now = new
   return getOrderView(db, user, order.id, now);
 }
 
-export async function listOrders(db: Db, user: User, now = new Date()): Promise<OrderView[]> {
+export async function listOrders(db: Db, user: User, now = new Date(), limit = 20): Promise<OrderView[]> {
   const rows = await db
     .select({ id: orders.id })
     .from(orders)
     .where(eq(orders.userId, user.id))
     .orderBy(desc(orders.placedAt))
-    .limit(20);
+    .limit(limit);
   return Promise.all(rows.map((r) => getOrderView(db, user, r.id, now)));
 }

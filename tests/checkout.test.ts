@@ -4,7 +4,7 @@ import type { Db } from "@/db/types";
 import { addToCart } from "@/domain/cart";
 import { placeOrder, previewOrder } from "@/domain/checkout";
 import { DomainError } from "@/domain/errors";
-import { cancelOrder, trackOrder } from "@/domain/orders";
+import { cancelOrder, trackOrder, watchOrder } from "@/domain/orders";
 import { eq } from "drizzle-orm";
 import { createTestDb, makeUser } from "./helpers/db";
 
@@ -184,5 +184,26 @@ describe("order lifecycle", () => {
     const stranger = await makeUser(db);
     await expectCode(trackOrder(db, stranger, order.order_id, t0), "NOT_FOUND");
     await expectCode(cancelOrder(db, stranger, order.order_id, t0), "NOT_FOUND");
+    await expectCode(watchOrder(db, stranger, order.order_id, t0), "NOT_FOUND");
+  });
+
+  it("live tracking knows when the next stage is due, and stops at the end", async () => {
+    const { user, order } = await placed();
+    const deliveredAt = new Date(order.estimated_delivery_at!);
+    expect((await watchOrder(db, user, order.order_id, t0)).nextAt).toEqual(minutes(1)); // accepted
+    expect((await watchOrder(db, user, order.order_id, minutes(2))).nextAt).toEqual(minutes(3)); // preparing
+    expect((await watchOrder(db, user, order.order_id, minutes(3))).nextAt).toEqual(minutes(13)); // 10 min prep
+    expect((await watchOrder(db, user, order.order_id, minutes(13))).nextAt).toEqual(deliveredAt);
+    const done = await watchOrder(db, user, order.order_id, deliveredAt);
+    expect(done.view.status).toBe("DELIVERED");
+    expect(done.nextAt).toBeNull();
+  });
+
+  it("live tracking stops once an order is cancelled", async () => {
+    const { user, order } = await placed();
+    await cancelOrder(db, user, order.order_id, minutes(0.5));
+    const watched = await watchOrder(db, user, order.order_id, minutes(0.6));
+    expect(watched.view.status).toBe("CANCELLED");
+    expect(watched.nextAt).toBeNull();
   });
 });
