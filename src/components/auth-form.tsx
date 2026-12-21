@@ -34,7 +34,12 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
 
   return (
     <form className="card form" onSubmit={submit}>
-      <h1>{mode === "login" ? "Sign in" : "Create your account"}</h1>
+      <div>
+        <h1>{mode === "login" ? "Welcome back" : "Create your account"}</h1>
+        <p className="hint">
+          {mode === "login" ? "Sign in to order with Genie." : "Tell us your food rules once. Genie follows them every time."}
+        </p>
+      </div>
       <label className="field">
         <span>Email</span>
         <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
@@ -57,7 +62,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
         </p>
       )}
       <button className="button" disabled={busy}>
-        {busy ? "Please wait..." : mode === "login" ? "Sign in" : "Sign up"}
+        {busy ? <span className="spinner" aria-label="Please wait" /> : mode === "login" ? "Sign in" : "Create account"}
       </button>
       <p className="hint center">
         {mode === "login" ? (

@@ -36,6 +36,45 @@ export function ProfileFields({ values, onChange }: { values: ProfileValues; onC
 
   return (
     <>
+      <p className="eyebrow section-label">Food rules</p>
+      <fieldset className="field">
+        <legend>Diet</legend>
+        <div className="choices">
+          {DIETS.map((d) => (
+            <label key={d.value} className="choice">
+              <input type="radio" name="diet" checked={values.diet === d.value} onChange={() => set("diet", d.value)} />
+              <span>
+                {d.label}
+                <small>{d.hint}</small>
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <fieldset className="field">
+        <legend>Allergies</legend>
+        <p className="hint">Genie will never add a dish with these, even if you ask it to.</p>
+        <div className="chips">
+          {KNOWN_ALLERGENS.map((code) => (
+            <label key={code} className="chip">
+              <input type="checkbox" checked={values.allergens.includes(code)} onChange={() => toggleAllergen(code)} />
+              <span>{ALLERGEN_LABELS[code] ?? code}</span>
+            </label>
+          ))}
+        </div>
+        <input
+          aria-label="Other allergies"
+          placeholder="Other, comma separated (e.g. mushroom, sesame)"
+          value={otherText}
+          onChange={(e) => {
+            setOtherText(e.target.value);
+            const typed = e.target.value.split(",").map((s) => s.trim()).filter(Boolean);
+            set("allergens", [...values.allergens.filter(isKnown), ...typed]);
+          }}
+        />
+      </fieldset>
+      <p className="eyebrow section-label">Delivery</p>
       <label className="field">
         <span>Name</span>
         <input value={values.name} onChange={(e) => set("name", e.target.value)} maxLength={80} autoComplete="name" />
@@ -76,43 +115,6 @@ export function ProfileFields({ values, onChange }: { values: ProfileValues; onC
         />
       </label>
 
-      <fieldset className="field">
-        <legend>Diet</legend>
-        <div className="choices">
-          {DIETS.map((d) => (
-            <label key={d.value} className="choice">
-              <input type="radio" name="diet" checked={values.diet === d.value} onChange={() => set("diet", d.value)} />
-              <span>
-                {d.label}
-                <small>{d.hint}</small>
-              </span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
-
-      <fieldset className="field">
-        <legend>Allergies</legend>
-        <p className="hint">Genie will never add a dish with these, even if you ask it to.</p>
-        <div className="chips">
-          {KNOWN_ALLERGENS.map((code) => (
-            <label key={code} className="chip">
-              <input type="checkbox" checked={values.allergens.includes(code)} onChange={() => toggleAllergen(code)} />
-              <span>{ALLERGEN_LABELS[code] ?? code}</span>
-            </label>
-          ))}
-        </div>
-        <input
-          aria-label="Other allergies"
-          placeholder="Other, comma separated (e.g. mushroom, sesame)"
-          value={otherText}
-          onChange={(e) => {
-            setOtherText(e.target.value);
-            const typed = e.target.value.split(",").map((s) => s.trim()).filter(Boolean);
-            set("allergens", [...values.allergens.filter(isKnown), ...typed]);
-          }}
-        />
-      </fieldset>
     </>
   );
 }

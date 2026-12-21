@@ -33,7 +33,7 @@ export function ProfileForm({ user }: { user: PublicUser }) {
       // Show what the server stored (allergens come back normalised, e.g. "milk" becomes "dairy").
       setValues(toValues(saved));
       setVersion((v) => v + 1); // remount the fields so the free-text allergen box picks up the new list
-      setStatus({ ok: true, text: "Saved. Genie uses these settings from your next message." });
+      setStatus({ ok: true, text: "Saved. Genie uses this from your next message." });
       router.refresh();
     } catch (err) {
       setStatus({ ok: false, text: (err as Error).message });
@@ -47,14 +47,22 @@ export function ProfileForm({ user }: { user: PublicUser }) {
       <h1>Your profile</h1>
       <p className="hint">Signed in as {user.email}</p>
       <ProfileFields key={version} values={values} onChange={setValues} />
-      {status && (
-        <p className={status.ok ? "success" : "error"} role="status">
+      {status && !status.ok && (
+        <p className="error" role="alert">
           {status.text}
         </p>
       )}
-      <button className="button" disabled={busy}>
-        {busy ? "Saving..." : "Save profile"}
-      </button>
+      <div className="preview-actions">
+        <button className="button" disabled={busy}>
+          {busy ? <span className="spinner" aria-label="Saving" /> : "Save profile"}
+        </button>
+        {/* key remounts the message so its entrance replays on every save */}
+        {status?.ok && (
+          <span key={version} className="saved" role="status">
+            ✓ {status.text}
+          </span>
+        )}
+      </div>
     </form>
   );
 }
