@@ -1,37 +1,41 @@
 import type { TranscriptItem } from "@/agent/transcript";
 import type { CartView, OrderPreview, OrderView, SearchResult } from "@/domain/views";
+import { ChevronIcon } from "../icons";
 
-type ToolItem = Extract<TranscriptItem, { kind: "tool" }>;
+export type ToolItem = Extract<TranscriptItem, { kind: "tool" }>;
+export type PreviewStatus = "waiting" | "placed" | "replaced";
 
 const LABELS: Record<string, string> = {
   search_restaurants: "Searched restaurants",
-  get_menu: "Opened a menu",
-  add_to_cart: "Updated the cart",
-  view_cart: "Checked the cart",
-  preview_order: "Prepared an order preview",
+  get_menu: "Read a menu",
+  add_to_cart: "Updated your cart",
+  view_cart: "Checked your cart",
+  preview_order: "Prepared the order preview",
   place_order: "Placed the order",
   track_order: "Checked the order status",
   cancel_order: "Cancelled the order",
 };
 
-/** One-line summary of a tool result, so the trace is readable without opening it. */
+/** One-line summary of a tool result, so the trace reads without opening it. */
 function summary(item: ToolItem): string {
-  if (item.ok === undefined) return "running...";
-  if (!item.ok) return `refused: ${(item.result as { message?: string })?.message ?? "error"}`;
+  if (item.ok === undefined) return "";
+  if (!item.ok) return "held back by a rule";
   const r = item.result;
   switch (item.name) {
     case "search_restaurants": {
       const s = r as SearchResult;
-      const hidden = s.hidden_for_profile?.count ? `, ${s.hidden_for_profile.count} hidden by your profile` : "";
-      return `${s.count} restaurant${s.count === 1 ? "" : "s"} found${hidden}`;
+      const hidden = s.hidden_for_profile?.count ? `, ${s.hidden_for_profile.count} kept out for your profile` : "";
+      return `${s.count} place${s.count === 1 ? "" : "s"} found${hidden}`;
     }
+    case "get_menu":
+      return (r as { restaurant: { name: string } }).restaurant.name;
     case "add_to_cart":
     case "view_cart": {
       const c = r as CartView;
       return `${c.item_count} item${c.item_count === 1 ? "" : "s"}, Rs ${c.total}`;
     }
     case "preview_order":
-      return `Rs ${(r as OrderPreview).total}, waiting for your yes`;
+      return `Rs ${(r as OrderPreview).total}`;
     case "place_order":
     case "track_order":
     case "cancel_order":
@@ -41,19 +45,31 @@ function summary(item: ToolItem): string {
   }
 }
 
-/** A collapsible row per tool call: what Genie did, with the exact arguments and result inside. */
-export function ToolTrace({ item }: { item: ToolItem }) {
-  const state = item.ok === undefined ? "running" : item.ok ? "ok" : "refused";
+type StepState = "running" | "ok" | "refused" | "waiting";
+
+function Step({ item, waiting }: { item: ToolItem; waiting: boolean }) {
+  const state: StepState = item.ok === undefined ? "running" : !item.ok ? "refused" : waiting ? "waiting" : "ok";
+  const message = !item.ok ? (item.result as { message?: string } | undefined)?.message : undefined;
   return (
-    <details className={`tool ${state}`}>
+    // Refusals open by default: the reason matters more than the fact a tool ran.
+    <details className={`step ${state}`} open={state === "refused" || undefined}>
       <summary>
-        <span className="tool-dot" aria-hidden />
-        <span className="tool-label">{LABELS[item.name] ?? item.name}</span>
-        <span className="tool-summary">{summary(item)}</span>
+        {/* key={state} remounts the disc so its entrance plays each time the state changes. */}
+        <span key={state} className={`disc ${state}`} aria-hidden>
+          {state === "running" ? <span className="arc" /> : state === "ok" ? "✓" : state === "refused" ? "⛨" : null}
+        </span>
+        <span className={`step-label ${state === "running" ? "shimmer" : ""}`}>{LABELS[item.name] ?? item.name}</span>
+        <span key={`s-${state}`} className="step-summary">
+          {state === "waiting" ? `${summary(item)}, waiting for your yes` : summary(item)}
+        </span>
+        <ChevronIcon />
       </summary>
-      <div className="tool-body">
+      <div className="step-body">
+        {message && <p className="guard-note">{message}</p>}
         <div>
-          <b>{item.name}</b> <code>{JSON.stringify(item.args)}</code>
+          <code>
+            {item.name}({JSON.stringify(item.args)})
+          </code>
         </div>
         {item.result !== undefined && <pre>{JSON.stringify(item.result, null, 2)}</pre>}
       </div>
@@ -61,39 +77,79 @@ export function ToolTrace({ item }: { item: ToolItem }) {
   );
 }
 
-/** The confirmation card shown under a successful preview_order. */
-export function PreviewCard({ preview }: { preview: OrderPreview }) {
+/** Consecutive tool calls shown as one rail of steps, separate from Genie's prose. */
+export function Steps({ items, waitingId }: { items: ToolItem[]; waitingId?: string }) {
+  return (
+    <div className="steps">
+      {items.map((item) => (
+        <Step key={item.id} item={item} waiting={item.id === waitingId} />
+      ))}
+    </div>
+  );
+}
+
+/** The confirmation card under a successful preview_order. */
+export function PreviewCard({
+  preview,
+  status,
+  busy,
+  onConfirm,
+  onChange,
+}: {
+  preview: OrderPreview;
+  status: PreviewStatus;
+  busy: boolean;
+  onConfirm: () => void;
+  onChange: () => void;
+}) {
+  const { cart } = preview;
   return (
     <div className="preview-card">
       <div className="preview-head">
-        <b>Order preview</b>
-        <span>{preview.cart.restaurant?.name}</span>
+        <h3>Your order</h3>
+        <span className="hint">
+          {cart.restaurant?.name} {cart.eta_minutes ? <span className="eta-chip">~{cart.eta_minutes} min</span> : null}
+        </span>
       </div>
-      <ul>
-        {preview.cart.items.map((l) => (
-          <li key={l.dish_id}>
+      <ul className="menu-lines">
+        {cart.items.map((l, i) => (
+          <li key={l.dish_id} style={{ "--i": i } as React.CSSProperties}>
             <span>
-              {l.quantity} x {l.name}
+              {l.quantity} × {l.name}
             </span>
+            <span className="leader" />
             <span>Rs {l.line_total}</span>
           </li>
         ))}
-        <li className="muted">
+        <li className="muted" style={{ "--i": cart.items.length } as React.CSSProperties}>
           <span>Delivery fee</span>
-          <span>Rs {preview.cart.delivery_fee}</span>
+          <span className="leader" />
+          <span>Rs {cart.delivery_fee}</span>
         </li>
-        <li className="total">
+        <li className="total" style={{ "--i": cart.items.length + 1 } as React.CSSProperties}>
           <span>Total</span>
-          <span>Rs {preview.total}</span>
+          <span className="amount">Rs {preview.total}</span>
         </li>
       </ul>
-      <p className="hint">
-        To {preview.delivery_address}
-        {preview.cart.eta_minutes ? `, about ${preview.cart.eta_minutes} min` : ""}
-      </p>
-      {preview.requires_high_value_confirmation && <p className="warn">Above Rs 2000: Genie will ask you to confirm twice.</p>}
-      {preview.budget.over_budget && <p className="warn">Over your default budget of Rs {preview.budget.default_budget}.</p>}
-      <p className="hint">Reply &quot;yes&quot; to place it, or tell Genie what to change.</p>
+      <p className="hint">Delivering to {preview.delivery_address}</p>
+      {preview.requires_high_value_confirmation && (
+        <p className="callout">This is above Rs 2000, so Genie will ask you to confirm the amount twice.</p>
+      )}
+      {preview.budget.over_budget && <p className="callout">This is over your default budget of Rs {preview.budget.default_budget}.</p>}
+
+      {status === "waiting" ? (
+        <div className="preview-actions">
+          <button className="button" onClick={onConfirm} disabled={busy}>
+            Yes, place it
+          </button>
+          <button className="button ghost" onClick={onChange} disabled={busy}>
+            Change something
+          </button>
+          <span className="waiting-label">Waiting for your yes</span>
+        </div>
+      ) : (
+        <span className={`stamp ${status}`}>{status === "placed" ? "Placed" : "Replaced"}</span>
+      )}
     </div>
   );
 }

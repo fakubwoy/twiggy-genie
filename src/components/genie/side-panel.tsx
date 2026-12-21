@@ -3,65 +3,156 @@ import type { CartView, OrderView } from "@/domain/views";
 import type { PublicUser } from "@/lib/current-user";
 
 const DIET: Record<string, string> = { veg: "Vegetarian", eggetarian: "Eggetarian", jain: "Jain", nonveg: "Non-veg" };
+const STAGES = ["PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY", "DELIVERED"] as const;
+const STAGE_TEXT: Record<string, string> = {
+  PLACED: "Order placed",
+  ACCEPTED: "Restaurant accepted",
+  PREPARING: "Being prepared",
+  OUT_FOR_DELIVERY: "On the way",
+  DELIVERED: "Delivered",
+  CANCELLED: "Cancelled",
+};
 
-/** Right column: the live cart, the profile rules Genie works within, and the latest order. */
-export function SidePanel({ user, cart, order }: { user: PublicUser; cart: CartView | null; order: OrderView | null }) {
+/** Which profile rule just stopped something, so the panel can flash it. `n` changes on every refusal. */
+export type RuleFlash = { rule: "diet" | "allergen"; n: number } | null;
+
+/** A number that rolls in when it changes: a new key remounts the span and replays its entrance. */
+function Roll({ value }: { value: string | number }) {
+  return (
+    <span className="roll">
+      <span key={value}>{value}</span>
+    </span>
+  );
+}
+
+export function CartPanel({ cart }: { cart: CartView | null }) {
+  const empty = !cart || cart.items.length === 0;
+  return (
+    <section className="panel" aria-label="Cart">
+      <div className="panel-head">
+        <h2>Cart</h2>
+        {!empty && cart.restaurant && (
+          <span className="hint">
+            {cart.restaurant.is_open && <span className="open-dot" aria-hidden />}
+            {cart.restaurant.name}
+          </span>
+        )}
+      </div>
+      {empty ? (
+        <p className="hint">Nothing yet. Tell Genie what you feel like eating.</p>
+      ) : (
+        <>
+          <ul className="cart-lines">
+            {cart.items.map((l) => (
+              <li key={l.dish_id}>
+                <span className="qty">
+                  <Roll value={l.quantity} />
+                </span>
+                <span>{l.name}</span>
+                <span>Rs {l.line_total}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="hint">
+            Delivery Rs {cart.delivery_fee}
+            {cart.eta_minutes ? `, arrives in about ${cart.eta_minutes} min` : ""}
+          </p>
+          <div className="cart-total">
+            <span>Total</span>
+            <span className="amount">
+              Rs <Roll value={cart.total} />
+            </span>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+/** Latest order with a five-step tracker. `celebrate` plays the order-placed moment once. */
+export function OrderPanel({ order, celebrate }: { order: OrderView; celebrate: boolean }) {
+  const cancelled = order.status === "CANCELLED";
+  const reached = STAGES.indexOf(order.status as (typeof STAGES)[number]);
+  return (
+    <section className="panel order-card" aria-label="Latest order">
+      {celebrate ? (
+        <div className="celebrate">
+          <span className="check-ring" aria-hidden>
+            <svg viewBox="0 0 40 40" width="40" height="40" fill="none">
+              <circle cx="20" cy="20" r="19" fill="var(--accent-soft)" />
+              <path d="M12.5 20.5 18 26l9.5-11" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </span>
+          <div>
+            <h2>Order placed</h2>
+            <p className="hint">
+              {order.restaurant.name}, Rs {order.total}
+            </p>
+          </div>
+        </div>
+      ) : (
+        <div className="panel-head">
+          <h2>Latest order</h2>
+          <span className="hint">Rs {order.total}</span>
+        </div>
+      )}
+      <div className={`tracker ${cancelled ? "cancelled" : ""}`} aria-hidden>
+        {STAGES.map((s, i) => (
+          <span key={s} data-done={!cancelled && i <= reached} />
+        ))}
+      </div>
+      {cancelled ? (
+        <span className="pill">Cancelled</span>
+      ) : (
+        <p className="stage">
+          {order.status !== "DELIVERED" && <span className="live" aria-hidden />}
+          <span key={order.status} className="stage-text">
+            {STAGE_TEXT[order.status]}
+          </span>
+        </p>
+      )}
+      {!celebrate && <p className="hint">{order.restaurant.name}</p>}
+    </section>
+  );
+}
+
+export function RulesPanel({ user, flash }: { user: PublicUser; flash: RuleFlash }) {
+  // Remounting the flashed rule (new key) replays its background highlight.
+  const key = (rule: "diet" | "allergen") => (flash?.rule === rule ? `${rule}-${flash.n}` : rule);
+  const cls = (rule: "diet" | "allergen") => (flash?.rule === rule ? "flash" : undefined);
+  return (
+    <section className="panel" aria-label="Your food rules">
+      <h2>Genie always respects</h2>
+      <ul className="rules">
+        <li key={key("diet")} className={cls("diet")}>
+          {DIET[user.diet]} diet
+        </li>
+        <li key={key("allergen")} className={cls("allergen")}>
+          {user.allergens.length ? `No ${user.allergens.join(", ").replaceAll("_", " ")}` : "No allergies set"}
+        </li>
+        <li>{user.default_budget ? `Budget Rs ${user.default_budget}` : "No default budget"}</li>
+        <li>Delivers to {user.city}</li>
+      </ul>
+      <p className="hint">
+        Enforced by the app, not just the AI. <Link href="/profile">Edit</Link>
+      </p>
+    </section>
+  );
+}
+
+/** Right column on desktop; the same content opens as a bottom sheet on mobile. */
+export function SidePanel(props: {
+  user: PublicUser;
+  cart: CartView | null;
+  order: OrderView | null;
+  celebrate: boolean;
+  flash: RuleFlash;
+}) {
   return (
     <aside className="side">
-      <section className="panel">
-        <h2>Cart</h2>
-        {!cart || cart.items.length === 0 ? (
-          <p className="hint">Empty. Ask Genie for something to eat.</p>
-        ) : (
-          <>
-            <p className="hint">{cart.restaurant?.name}</p>
-            <ul className="lines">
-              {cart.items.map((l) => (
-                <li key={l.dish_id}>
-                  <span>
-                    {l.quantity} x {l.name}
-                  </span>
-                  <span>Rs {l.line_total}</span>
-                </li>
-              ))}
-              <li className="muted">
-                <span>Delivery</span>
-                <span>Rs {cart.delivery_fee}</span>
-              </li>
-              <li className="total">
-                <span>Total</span>
-                <span>Rs {cart.total}</span>
-              </li>
-            </ul>
-            {cart.eta_minutes && <p className="hint">Arrives in about {cart.eta_minutes} min</p>}
-          </>
-        )}
-      </section>
-
-      {order && (
-        <section className="panel">
-          <h2>Latest order</h2>
-          <p>
-            <span className={`status status-${order.status}`}>{order.status.replaceAll("_", " ")}</span>
-          </p>
-          <p className="hint">
-            {order.restaurant.name}, Rs {order.total}
-          </p>
-        </section>
-      )}
-
-      <section className="panel">
-        <h2>Genie always respects</h2>
-        <ul className="rules">
-          <li>{DIET[user.diet]} diet</li>
-          <li>{user.allergens.length ? `No ${user.allergens.join(", ").replaceAll("_", " ")}` : "No allergies set"}</li>
-          <li>{user.default_budget ? `Budget Rs ${user.default_budget}` : "No default budget"}</li>
-          <li>Delivers to {user.city}</li>
-        </ul>
-        <Link href="/profile" className="hint">
-          Edit profile
-        </Link>
-      </section>
+      {props.order && <OrderPanel order={props.order} celebrate={props.celebrate} />}
+      <CartPanel cart={props.cart} />
+      <RulesPanel user={props.user} flash={props.flash} />
     </aside>
   );
 }

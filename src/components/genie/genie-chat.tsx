@@ -3,15 +3,16 @@
 import { useEffect, useRef, useState } from "react";
 import type { GenieEvent } from "@/agent/genie";
 import type { TranscriptItem } from "@/agent/transcript";
-import type { CartView, OrderPreview, OrderView } from "@/domain/views";
+import type { CartView, OrderPreview, OrderView, SearchResult } from "@/domain/views";
 import type { PublicUser } from "@/lib/current-user";
+import { BagIcon, LampIcon, SendIcon } from "../icons";
 import { Markdown } from "./markdown";
-import { SidePanel } from "./side-panel";
-import { PreviewCard, ToolTrace } from "./tool-trace";
+import { SidePanel, type RuleFlash } from "./side-panel";
+import { PreviewCard, Steps, type PreviewStatus, type ToolItem } from "./tool-trace";
 
 type StreamEvent = GenieEvent | { type: "conversation"; id: string };
 
-const SUGGESTIONS = ["Something spicy under 300", "Chicken biryani for two", "A dessert under 150", "Surprise me with a light lunch"];
+const SUGGESTIONS = ["Something spicy under 300", "Chicken biryani for two", "A dessert under 150", "A light Jain lunch"];
 
 /** Reads a newline-delimited JSON stream and calls onEvent for each line as it arrives. */
 async function readEvents(res: Response, onEvent: (e: StreamEvent) => void) {
@@ -28,16 +29,82 @@ async function readEvents(res: Response, onEvent: (e: StreamEvent) => void) {
   }
 }
 
+/**
+ * Each preview is "waiting" until the user answers, "placed" once an order
+ * follows it, or "replaced" when a newer preview comes after it.
+ */
+function previewStatuses(items: TranscriptItem[]): Map<string, PreviewStatus> {
+  const status = new Map<string, PreviewStatus>();
+  let open: string | null = null;
+  for (const it of items) {
+    if (it.kind !== "tool" || !it.ok) continue;
+    if (it.name === "preview_order") {
+      if (open) status.set(open, "replaced");
+      open = it.id;
+    }
+    if (it.name === "place_order" && open) {
+      status.set(open, "placed");
+      open = null;
+    }
+  }
+  if (open) status.set(open, "waiting");
+  return status;
+}
+
+/** Groups the flat transcript for display: consecutive tool calls become one block of steps. */
+type Block =
+  | { kind: "user"; text: string; key: number }
+  | { kind: "assistant"; text: string; key: number }
+  | { kind: "steps"; items: ToolItem[]; key: number };
+function toBlocks(items: TranscriptItem[]): Block[] {
+  const blocks: Block[] = [];
+  items.forEach((it, i) => {
+    const last = blocks[blocks.length - 1];
+    if (it.kind === "tool") {
+      if (last?.kind === "steps") last.items.push(it);
+      else blocks.push({ kind: "steps", items: [it], key: i });
+    } else if (it.kind === "user") blocks.push({ kind: "user", text: it.text, key: i });
+    else blocks.push({ kind: "assistant", text: it.text, key: i });
+  });
+  return blocks;
+}
+
+/** Which profile rule a tool result shows at work, if any (for the side panel flash). */
+function ruleFrom(name: string, ok: boolean, result: unknown): "diet" | "allergen" | null {
+  if (!ok) {
+    const code = (result as { code?: string })?.code;
+    return code === "DIET_CONFLICT" ? "diet" : code === "ALLERGEN_CONFLICT" ? "allergen" : null;
+  }
+  if (name === "search_restaurants") {
+    const hidden = (result as SearchResult).hidden_for_profile;
+    if (hidden?.count) return hidden.reasons.some((r) => r.includes("allergen")) ? "allergen" : "diet";
+  }
+  return null;
+}
+
 export function GenieChat({ user }: { user: PublicUser }) {
   const storageKey = `genie:conversation:${user.id}`;
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [items, setItems] = useState<TranscriptItem[]>([]);
+  const [restored, setRestored] = useState(false);
   const [cart, setCart] = useState<CartView | null>(null);
   const [order, setOrder] = useState<OrderView | null>(null);
+  const [celebrate, setCelebrate] = useState(false);
+  const [flash, setFlash] = useState<RuleFlash>(null);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const bottom = useRef<HTMLDivElement>(null);
+  const [error, setError] = useState<{ message: string; retry: string } | null>(null);
+  const [announce, setAnnounce] = useState("");
+  const scroller = useRef<HTMLDivElement>(null);
+  const composer = useRef<HTMLTextAreaElement>(null);
+  const sheet = useRef<HTMLDialogElement>(null);
+
+  // showModal() would focus the close handle and show its focus ring; focus the
+  // sheet itself instead. Tab still reaches the handle.
+  function openSheet() {
+    sheet.current?.showModal();
+    sheet.current?.focus();
+  }
 
   // On load: restore the last conversation from this browser, and the cart from the server.
   useEffect(() => {
@@ -47,17 +114,22 @@ export function GenieChat({ user }: { user: PublicUser }) {
         .then((r) => r.json())
         .then((d) => {
           setConversationId(saved);
+          setRestored(true); // restored history appears without entrance animations
           setItems(d.items ?? []);
         });
     }
     refreshCart();
   }, [storageKey]);
 
-  // Braces matter: newer browsers return a Promise from scrollIntoView, and an
-  // effect must return nothing or a cleanup function.
+  // Follow new content, but only if the user is already near the bottom (they may be reading back).
   useEffect(() => {
-    bottom.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-  }, [items]);
+    const el = scroller.current;
+    if (!el) return;
+    if (el.scrollHeight - el.scrollTop - el.clientHeight < 160 || restored) {
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      el.scrollTo({ top: el.scrollHeight, behavior: reduce || restored ? "auto" : "smooth" });
+    }
+  }, [items, restored]);
 
   function refreshCart() {
     fetch("/api/cart")
@@ -70,6 +142,8 @@ export function GenieChat({ user }: { user: PublicUser }) {
     setConversationId(null);
     setItems([]);
     setError(null);
+    setCelebrate(false);
+    composer.current?.focus();
   }
 
   // Applies one streamed event to the transcript and the side panel.
@@ -80,7 +154,7 @@ export function GenieChat({ user }: { user: PublicUser }) {
     } else if (e.type === "text") {
       setItems((prev) => {
         const last = prev[prev.length - 1];
-        // Keep appending to the reply being streamed; start a new bubble after a tool call.
+        // Keep appending to the reply being streamed; start a new one after a tool call.
         if (last?.kind === "assistant") return [...prev.slice(0, -1), { ...last, text: last.text + e.delta }];
         return [...prev, { kind: "assistant", text: e.delta }];
       });
@@ -88,12 +162,18 @@ export function GenieChat({ user }: { user: PublicUser }) {
       setItems((prev) => [...prev, { kind: "tool", id: e.id, name: e.name, args: e.args }]);
     } else if (e.type === "tool_result") {
       setItems((prev) => prev.map((it) => (it.kind === "tool" && it.id === e.id ? { ...it, ok: e.ok, result: e.result } : it)));
+      const rule = ruleFrom(e.name, e.ok, e.result);
+      if (rule) setFlash((f) => ({ rule, n: (f?.n ?? 0) + 1 }));
       if (!e.ok) return;
       if (e.name === "add_to_cart" || e.name === "view_cart") setCart(e.result as CartView);
       if (["place_order", "track_order", "cancel_order"].includes(e.name)) setOrder(e.result as OrderView);
-      if (e.name === "place_order") refreshCart(); // the cart is emptied once the order is placed
+      if (e.name === "place_order") {
+        setCelebrate(true);
+        setAnnounce("Order placed");
+        refreshCart(); // the cart is emptied once the order is placed
+      }
     } else if (e.type === "error") {
-      setError(e.message);
+      setError({ message: e.message, retry: "" });
     }
   }
 
@@ -102,6 +182,7 @@ export function GenieChat({ user }: { user: PublicUser }) {
     if (!message || busy) return;
     setInput("");
     setError(null);
+    setRestored(false);
     setBusy(true);
     setItems((prev) => [...prev, { kind: "user", text: message }]);
     try {
@@ -114,16 +195,23 @@ export function GenieChat({ user }: { user: PublicUser }) {
         const data = await res.json().catch(() => ({}));
         throw new Error(data.error?.message ?? "Genie could not answer");
       }
-      await readEvents(res, apply);
+      await readEvents(res, (e) => {
+        apply(e);
+        if (e.type === "error") setError({ message: e.message, retry: message });
+      });
     } catch (err) {
-      setError((err as Error).message);
+      setError({ message: (err as Error).message, retry: message });
     } finally {
       setBusy(false);
     }
   }
 
-  const last = items[items.length - 1];
-  const thinking = busy && last?.kind !== "assistant";
+  const statuses = previewStatuses(items);
+  const waitingId = [...statuses].find(([, s]) => s === "waiting")?.[0];
+  const blocks = toBlocks(items);
+  const lastBlock = blocks[blocks.length - 1];
+  const thinking = busy && lastBlock?.kind !== "assistant";
+  const cartCount = cart?.item_count ?? 0;
 
   return (
     <div className="genie">
@@ -131,51 +219,108 @@ export function GenieChat({ user }: { user: PublicUser }) {
         <div className="chat-head">
           <div>
             <h1>Genie</h1>
-            <p className="hint">Tell me what you feel like eating. I show every step and never order without your yes.</p>
+            <p className="hint">Shows every step. Never orders without your yes.</p>
           </div>
-          {items.length > 0 && (
-            <button className="link-button" onClick={newChat} disabled={busy}>
-              New chat
+          <div className="actions">
+            {items.length > 0 && (
+              <button className="link-button" onClick={newChat} disabled={busy}>
+                New chat
+              </button>
+            )}
+            <button className="cart-pill" onClick={openSheet} aria-label={`Cart, ${cartCount} items`}>
+              <BagIcon />
+              {cartCount > 0 ? (
+                <>
+                  <span key={cartCount} className="count">
+                    {cartCount}
+                  </span>
+                  <span className="num">Rs {cart?.total}</span>
+                </>
+              ) : (
+                "Cart"
+              )}
             </button>
-          )}
+          </div>
         </div>
 
-        <div className="messages" aria-live="polite">
-          {items.length === 0 && (
-            <div className="empty">
-              <p>Hi{user.name ? ` ${user.name}` : ""}! What are you in the mood for?</p>
-              <div className="suggestions">
-                {SUGGESTIONS.map((s) => (
-                  <button key={s} className="chip-button" onClick={() => send(s)}>
-                    {s}
+        <div className="messages" ref={scroller} data-restored={restored || undefined}>
+          <div className="thread" aria-live="polite">
+            {items.length === 0 && (
+              <div className="empty">
+                <span className="genie-avatar big">
+                  <LampIcon size={24} />
+                </span>
+                <h2>Hi{user.name ? ` ${user.name}` : ""}, what are you craving?</h2>
+                <p className="hint">I know your food rules. Ask in English or Hinglish.</p>
+                <div className="suggestions">
+                  {SUGGESTIONS.map((s, i) => (
+                    <button key={s} className="chip-button" style={{ "--i": i } as React.CSSProperties} onClick={() => send(s)}>
+                      {s}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {blocks.map((b) => {
+              if (b.kind === "user") {
+                return (
+                  <div key={b.key} className="msg-user">
+                    {b.text}
+                  </div>
+                );
+              }
+              if (b.kind === "assistant") {
+                const streaming = busy && b === lastBlock;
+                return (
+                  <div key={b.key} className="genie-turn">
+                    <span className="genie-avatar" aria-hidden>
+                      <LampIcon size={15} />
+                    </span>
+                    <div className={`prose ${streaming ? "streaming" : ""}`}>
+                      <Markdown text={b.text} />
+                    </div>
+                  </div>
+                );
+              }
+              const previews = b.items.filter((t) => t.name === "preview_order" && t.ok);
+              return (
+                <div key={b.key} className="steps-block">
+                  <Steps items={b.items} waitingId={waitingId} />
+                  {previews.map((p) => (
+                    <PreviewCard
+                      key={p.id}
+                      preview={p.result as OrderPreview}
+                      status={statuses.get(p.id) ?? "replaced"}
+                      busy={busy}
+                      onConfirm={() => send("yes")}
+                      onChange={() => composer.current?.focus()}
+                    />
+                  ))}
+                </div>
+              );
+            })}
+
+            {thinking && (
+              <div className="genie-turn">
+                <span className="genie-avatar" aria-hidden>
+                  <LampIcon size={15} />
+                </span>
+                <span className="shimmer">Genie is thinking</span>
+              </div>
+            )}
+
+            {error && (
+              <div className="chat-error" role="alert">
+                <span>{error.message}</span>
+                {error.retry && (
+                  <button className="button small ghost" onClick={() => send(error.retry)}>
+                    Try again
                   </button>
-                ))}
+                )}
               </div>
-            </div>
-          )}
-          {items.map((item, i) =>
-            item.kind === "user" ? (
-              <div key={i} className="msg user">
-                {item.text}
-              </div>
-            ) : item.kind === "assistant" ? (
-              <div key={i} className="msg assistant">
-                <Markdown text={item.text} />
-              </div>
-            ) : (
-              <div key={i}>
-                <ToolTrace item={item} />
-                {item.name === "preview_order" && item.ok && <PreviewCard preview={item.result as OrderPreview} />}
-              </div>
-            ),
-          )}
-          {thinking && <div className="msg assistant typing">Genie is thinking...</div>}
-          {error && (
-            <p className="error" role="alert">
-              {error}
-            </p>
-          )}
-          <div ref={bottom} />
+            )}
+          </div>
         </div>
 
         <form
@@ -185,21 +330,46 @@ export function GenieChat({ user }: { user: PublicUser }) {
             send(input);
           }}
         >
-          <input
+          <textarea
+            ref={composer}
+            rows={1}
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder={busy ? "Genie is working..." : "e.g. paneer biryani under 300, or yes to confirm"}
+            onKeyDown={(e) => {
+              // Enter sends; Shift+Enter adds a new line.
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                send(input);
+              }
+            }}
+            placeholder={busy ? "Genie is working..." : "Tell Genie what you want"}
             maxLength={1000}
             aria-label="Message Genie"
-            autoFocus
           />
-          <button className="button" disabled={busy || !input.trim()}>
-            Send
+          <button className="send" disabled={busy || !input.trim()} aria-label="Send">
+            <SendIcon />
           </button>
         </form>
       </section>
 
-      <SidePanel user={user} cart={cart} order={order} />
+      <SidePanel user={user} cart={cart} order={order} celebrate={celebrate} flash={flash} />
+
+      {/* Mobile: the same panel as a bottom sheet. Clicking the backdrop closes it. */}
+      <dialog
+        ref={sheet}
+        className="sheet"
+        tabIndex={-1}
+        onClick={(e) => {
+          if (e.target === e.currentTarget) e.currentTarget.close();
+        }}
+      >
+        <button className="sheet-close" aria-label="Close" onClick={() => sheet.current?.close()} />
+        <SidePanel user={user} cart={cart} order={order} celebrate={celebrate} flash={flash} />
+      </dialog>
+
+      <p className="sr-only" aria-live="assertive">
+        {announce}
+      </p>
     </div>
   );
 }
