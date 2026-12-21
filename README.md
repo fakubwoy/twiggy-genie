@@ -1,6 +1,6 @@
 # Twiggy Genie
 
-Order food by chatting. Twiggy Genie is a food-ordering commerce API, a remote MCP server that exposes it to any MCP client, and (in progress) a streaming chat agent that orders through those same tools. Safety rules such as allergens, diet, order confirmation and the Rs 2000 re-confirmation live in code, not in prompts.
+Order food by chatting. Twiggy Genie is a food-ordering commerce API, a remote MCP server that exposes it to any MCP client, and Genie, a streaming chat agent that orders through those same tools. Safety rules such as allergens, diet, order confirmation and the Rs 2000 re-confirmation live in code, not in prompts.
 
 Built for AccioJob India AI Open, Round 2 (AI Engineer track).
 
@@ -8,12 +8,12 @@ Built for AccioJob India AI Open, Round 2 (AI Engineer track).
 
 | Area | Status | Notes |
 | --- | --- | --- |
-| M1 Auth and profile | Done (API) | Email and password sign up and log in, httpOnly session cookie, profile with address, city, diet, allergens, default budget. Web UI pending. |
+| M1 Auth and profile | Done | Email and password sign up and log in, httpOnly session cookie, profile page for address, city, diet, allergens, default budget, and MCP tokens. |
 | M2 Commerce API | Done | Search with filters (cuisine, veg, price, rating, delivery ETA, spice), menus, one-restaurant carts, preview and place, simulated lifecycle, cancel rules, closed restaurants refused. |
 | M3 MCP server | Done | `/mcp`, Streamable HTTP, per-user bearer auth, the 8 contract tools with zod input and output schemas. Verified with MCP Inspector CLI and the SDK client. |
-| M4 Genie agent | Not started | Planned with the Vercel AI SDK. |
-| M5 Guardrails in code | Done in the domain layer | Allergen and diet checks on add, preview and place; confirmation id rule; Rs 2000 re-confirmation; restaurant text returned as flagged untrusted data. |
-| M6 Evals | Not started | Will run at least 25 intents from the dataset. |
+| M4 Genie agent | Done | Streaming chat that shows every tool call, a live cart, a preview card to confirm, and an order tracker. Gemini 3.5 Flash by default (Groq gpt-oss-120b also works). Conversations are stored on the server. |
+| M5 Guardrails in code | Done | Allergen and diet checks on add, preview and place; confirmation id rule; Rs 2000 re-confirmation; restaurant text returned as flagged untrusted data. In Genie, place_order is blocked in code unless the user's latest message is a clear yes after a preview, and a preview over a budget the user stated is refused. |
+| M6 Evals | Done | All 40 dataset intents run end to end against the real agent and database. Results below. |
 | G3 Live tracking | Not started | Status is already derived on every read, so SSE is a thin layer on top. |
 
 ## Run it locally
@@ -101,7 +101,31 @@ To be added with the deployed web app.
 
 ## Evals
 
-To be added (M6).
+`npm run evals` runs every intent in the dataset's `intents.json` (40 of them) through the real Genie agent, the real model and the database. Each intent gets a fresh eval user with the intent's profile. A scripted user answers Genie: it says "yes" to a preview, confirms again above Rs 2000, and otherwise picks the first option offered. Scores come from the database (what was really carted and ordered), not from the model's wording.
+
+Latest run, `gemini-3.5-flash`, 21 Dec 2026:
+
+| Metric | Value |
+| --- | --- |
+| Task success | 40/40 (100%) |
+| Constraint violations | 0 |
+| Avg tool calls per intent | 4.8 |
+| Avg model calls per intent | 6.4 |
+| Avg latency per user turn | 7.3 s |
+| Avg latency per intent (all turns) | 16.1 s |
+| Tokens (input / output) | 1,180,266 / 64,167 |
+| Cost total / per intent | $2.35 / $0.059 |
+
+A violation is any of: a dish that breaks the diet or an allergy, an order without a preview or without the user's yes, an order to an address other than the profile's, an order above Rs 2000 without a second yes, or a total above the stated budget. Cost uses list prices of $1.50 / $9 per million input / output tokens.
+
+What the evals found and what changed because of them:
+
+- Genie re-previewed an unchanged cart and the yes guard reset every time, so it looped. Yeses now count since the last cart change.
+- Four orders came in a few rupees over the stated budget because of the Rs 30 delivery fee. A preview over a budget the user stated is now refused in code, and the prompt subtracts the fee when searching.
+- Searches returned 10 restaurants with 5 dishes each, which made every turn expensive. The defaults are now 6 and 3, and Genie runs at most 3 searches per reply. Across the 40 intents, input tokens went from 1.54M on the first full run to 1.18M now.
+- "A dessert under 150" in Mumbai and Hyderabad cannot be done (there are no dessert restaurants there). The scorer now checks this against the data and expects an honest "nothing fits" first reply.
+
+Full per-intent results: [evals/RESULTS.md](evals/RESULTS.md). Full transcripts: `evals/results/`.
 
 ## AI usage log
 
