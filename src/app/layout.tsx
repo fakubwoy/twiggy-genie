@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import Link from "next/link";
+import { Suspense } from "react";
+import { UserNav } from "@/components/user-nav";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -20,7 +23,18 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`}>
-      <body>{children}</body>
+      <body>
+        <header className="site-header">
+          <Link href="/" className="brand">
+            Twiggy <span>Genie</span>
+          </Link>
+          {/* The header is static; only the signed-in part waits for the session cookie. */}
+          <Suspense fallback={<nav className="nav" />}>
+            <UserNav />
+          </Suspense>
+        </header>
+        {children}
+      </body>
     </html>
   );
 }

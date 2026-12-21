@@ -43,3 +43,6 @@ next-env.d.ts
 
 # local database volumes
 /.data
+
+# Playwright MCP screenshots and logs
+/.playwright-mcp/
