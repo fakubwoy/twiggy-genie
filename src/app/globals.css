@@ -23,9 +23,15 @@
   --guard: #4b5bb8;
   --guard-soft: #e9ebf8;
   --danger: #b42318;
+  --chilli: #b8391f;
   --art-line: #2a2118;
   --art-paper: var(--surface);
   --pattern: rgba(47, 107, 58, 0.075);
+  /* A hand-drawn tick, as a data URL so CSS can paint it anywhere. */
+  --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M4.5 12.5 10 18 19.5 6.5' stroke='%23fbfaf4' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  /* Print language: UI boxes get an ink line and a hard offset shadow, like the illustrations. */
+  --line: #2a2118;
+  --offset: #e6d3a3;
   --radius: 14px;
   --radius-sm: 10px;
   --shadow: 0 1px 0 rgba(28, 33, 23, 0.04), 0 8px 24px -12px rgba(28, 33, 23, 0.18);
@@ -64,9 +70,12 @@
     --guard: #a7aee0;
     --guard-soft: #26243a;
     --danger: #f0906f;
+    --chilli: #e8674a;
     --shadow: 0 1px 0 rgba(0, 0, 0, 0.3), 0 10px 28px -12px rgba(0, 0, 0, 0.75);
     --pattern: rgba(238, 180, 85, 0.05);
     --art-line: #f2e6d0;
+    --line: #7a664d;
+    --offset: #0b0806;
   }
   html {
     color-scheme: dark;
@@ -334,19 +343,19 @@ input[type="checkbox"] {
   box-shadow: 0 0 0 2px var(--accent-text);
   border-color: transparent;
 }
+/* The tick is drawn (a rotated corner), not a font character, so it looks the same everywhere. */
 .choice:has(input:checked)::after {
-  content: "✓";
+  content: "";
   position: absolute;
   top: 0.5rem;
   right: 0.625rem;
   width: 18px;
   height: 18px;
-  display: grid;
-  place-items: center;
   border-radius: 50%;
-  background: var(--accent);
-  color: var(--accent-ink);
-  font-size: 0.6875rem;
+  background:
+    var(--tick) center / 10px no-repeat,
+    var(--accent);
+  animation: pop 320ms var(--ease-out) both;
 }
 .choice:active {
   transform: scale(0.98);
@@ -390,9 +399,13 @@ input[type="checkbox"] {
   border-color: var(--guard);
   color: var(--guard);
 }
-.chip:has(input:checked)::before {
-  content: "⛨";
-  font-size: 0.8125rem;
+.chip svg {
+  color: var(--muted);
+  transition: color var(--d-fast) ease, transform var(--d-base) var(--ease-out);
+}
+.chip:has(input:checked) svg {
+  color: var(--guard);
+  transform: rotate(-8deg) scale(1.1);
 }
 .chip:active {
   transform: scale(0.97);
@@ -509,59 +522,215 @@ input[type="checkbox"] {
   overflow-x: auto;
 }
 
-/* ---------- Landing ---------- */
-.landing {
+/* ---------- Landing: laid out like a menu card, one column, nothing hanging off the edges ---------- */
+.page.landing {
+  max-width: 1040px;
   display: grid;
-  grid-template-columns: 1.05fr 1fr;
-  gap: 3rem;
-  align-items: center;
-  padding-top: 3.5rem;
+  gap: 4.5rem;
+  padding-top: 2.5rem;
+  overflow-x: clip;
 }
-.landing h1 {
-  font-size: clamp(2.25rem, 5vw, 3.25rem);
-  line-height: 1.05;
-  margin: 0.75rem 0 1rem;
+.hero {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+  text-align: center;
 }
-.landing .lede {
-  font-size: 1.0625rem;
-  color: var(--muted);
-  max-width: 34rem;
-}
-.landing .actions {
+/* The food stands on a table line drawn under it. */
+.hero-table {
   display: flex;
+  align-items: flex-end;
   gap: 0.75rem;
-  margin: 1.75rem 0 2rem;
+  padding: 0 2.5rem;
+  border-bottom: 2px solid var(--art-line);
+  border-radius: 2px;
 }
-.proof {
-  list-style: none;
+.hero h1 {
+  font-size: clamp(2.5rem, 7vw, 4.25rem);
+  line-height: 1.05;
+  margin-top: 0.75rem;
+}
+/* A pen squiggle under the last words; it draws itself once. */
+.scribbled {
+  position: relative;
+  white-space: nowrap;
+}
+.scribbled svg {
+  position: absolute;
+  left: 0;
+  bottom: -0.12em;
+  width: 100%;
+  height: 0.28em;
+  overflow: visible;
+}
+.scribbled path {
+  fill: none;
+  stroke: var(--spice);
+  stroke-width: 3;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  stroke-dasharray: 220;
+  stroke-dashoffset: 220;
+  animation: scribble 700ms var(--ease-out) 350ms forwards;
+}
+.hero .lede {
+  max-width: 36rem;
+  font-size: 1.125rem;
+  color: var(--muted);
+  text-wrap: balance;
+}
+.craving {
+  width: min(100%, 560px);
   display: grid;
-  gap: 0.625rem;
+  gap: 0.875rem;
+  margin-top: 0.75rem;
 }
-.proof li {
+.craving-box {
   display: flex;
-  gap: 0.625rem;
   align-items: center;
+  gap: 0.5rem;
+  padding: 0.375rem 0.375rem 0.375rem 0.5rem;
+  background: var(--surface);
+  border: 1.5px solid var(--art-line);
+  border-radius: 999px;
+  /* A hard offset shadow, like a second print layer slightly out of register. */
+  box-shadow: 4px 4px 0 var(--spice);
+  transition:
+    box-shadow var(--d-fast) var(--ease-out),
+    transform var(--d-fast) var(--ease-out);
 }
-.proof .icon {
-  width: 26px;
-  height: 26px;
+.craving-box:focus-within {
+  box-shadow: 6px 6px 0 var(--spice);
+  transform: translate(-1px, -1px);
+}
+.craving-box input:not([type="radio"]):not([type="checkbox"]) {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: 1.0625rem;
+}
+.craving-box input:not([type="radio"]):not([type="checkbox"]):focus {
+  box-shadow: none;
+}
+.craving-box .send {
   flex: none;
+}
+.craving .suggestions {
+  justify-content: center;
+}
+
+/* Three steps printed as kitchen order tickets, each a little crooked. */
+.courses,
+.proof-row {
   display: grid;
-  place-items: center;
-  border-radius: 8px;
-  font-size: 0.8125rem;
+  gap: 1.5rem;
 }
-.proof .icon.guard {
-  background: var(--guard-soft);
-  color: var(--guard);
+.landing h2 {
+  font-size: clamp(1.5rem, 3.2vw, 2rem);
 }
-.proof .icon.steps {
+.courses h2 {
+  text-align: center;
+}
+.courses ol {
+  list-style: none;
+  counter-reset: course;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.25rem;
+  padding: 0.5rem;
+}
+.ticket {
+  counter-increment: course;
+  position: relative;
+  display: grid;
+  gap: 0.5rem;
+  align-content: start;
+  padding: 1.5rem 1.25rem 1.25rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  /* The torn top edge of a ticket pad. */
+  --tooth: 10px;
+  mask:
+    radial-gradient(circle at 50% 0, transparent 4px, #000 4.5px) top / var(--tooth) 8px repeat-x,
+    linear-gradient(#000, #000) bottom / 100% calc(100% - 7px) no-repeat;
+  transition: transform var(--d-base) var(--ease-out);
+}
+.ticket:nth-child(1) {
+  transform: rotate(-1.4deg);
+}
+.ticket:nth-child(2) {
+  transform: rotate(0.9deg) translateY(0.5rem);
+}
+.ticket:nth-child(3) {
+  transform: rotate(-0.6deg);
+}
+@media (hover: hover) and (pointer: fine) {
+  .courses .ticket:hover {
+    transform: rotate(0deg) translateY(-4px);
+  }
+}
+.ticket::before {
+  content: "No. " counter(course);
+  position: absolute;
+  top: 1.125rem;
+  right: 1.125rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.ticket h3 {
+  font-size: 1.25rem;
+}
+.ticket p {
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+.ticket q {
+  color: var(--ink);
+  font-style: italic;
+}
+
+/* The scripted conversation, with the house rules pinned up beside it. */
+.proof-row {
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 2.5rem;
+}
+.proof-row > div {
+  display: grid;
+  gap: 1.25rem;
+}
+.house-rules {
+  position: relative;
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+  margin-top: 3.5rem;
+  padding: 1.5rem 1.375rem;
   background: var(--spice-soft);
-  color: var(--spice);
+  border: 1.5px solid var(--art-line);
+  border-radius: 4px 14px 6px 12px;
+  box-shadow: 5px 5px 0 var(--art-line);
+  transform: rotate(1.2deg);
 }
-.proof .icon.yes {
-  background: var(--accent-soft);
-  color: var(--accent-text);
+.house-rules .art {
+  position: absolute;
+  top: -22px;
+  right: 14px;
+}
+.house-rules h3 {
+  font-size: 1.375rem;
+}
+.house-rules ol {
+  display: grid;
+  gap: 0.5rem;
+  padding-left: 1.25rem;
+  font-size: 0.9375rem;
+}
+.house-rules ol ::marker {
+  font-family: var(--font-serif);
+  color: var(--spice);
 }
 .demo {
   background: var(--surface);
@@ -577,9 +746,49 @@ input[type="checkbox"] {
   animation: rise var(--d-slow) var(--ease-out) both;
 }
 .footer-note {
-  margin-top: 3rem;
   padding-top: 1.25rem;
   border-top: 1px solid var(--border);
+}
+@keyframes scribble {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (max-width: 860px) {
+  .page.landing {
+    gap: 3.5rem;
+  }
+  .courses ol,
+  .proof-row {
+    grid-template-columns: 1fr;
+  }
+  .ticket:nth-child(n) {
+    transform: none;
+  }
+  .house-rules {
+    margin-top: 1rem;
+    transform: none;
+  }
+}
+@media (max-width: 520px) {
+  .hero-table {
+    padding: 0 1rem;
+  }
+  .hero-table .art {
+    scale: 0.8;
+    transform-origin: bottom;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scribbled path {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .ticket:nth-child(n),
+  .house-rules,
+  .craving-box:focus-within {
+    transform: none;
+  }
 }
 
 /* ---------- Site chrome: skip link, footer, selection, scrollbars ---------- */
@@ -1410,8 +1619,8 @@ html {
   font-size: 0.9375rem;
   transition: background-color 1200ms ease-out;
 }
-.rules li::before {
-  content: "⛨";
+.rules li svg {
+  flex: none;
   color: var(--guard);
 }
 /* When Genie refuses something, the rule that caused it flashes (remounted via key). */
@@ -1559,9 +1768,6 @@ html {
   }
   .card {
     padding: 1.25rem;
-  }
-  .landing .actions {
-    flex-direction: column;
   }
   .chat-head .hint {
     display: none;
@@ -1749,53 +1955,6 @@ html {
   animation-delay: calc(var(--i, 0) * -1.3s);
 }
 
-/* Landing: dishes float around the demo card. */
-.demo-stage {
-  position: relative;
-}
-.demo-stage .demo {
-  position: relative;
-  z-index: 1;
-}
-.floaters {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-.floaters > * {
-  position: absolute;
-  z-index: 2;
-  filter: drop-shadow(0 6px 10px rgba(28, 33, 23, 0.12));
-}
-.floaters .f-handi {
-  top: -52px;
-  left: -44px;
-}
-.floaters .f-chilli {
-  top: -30px;
-  right: -26px;
-  z-index: 0;
-}
-.floaters .f-chai {
-  bottom: -30px;
-  left: -40px;
-}
-.floaters .f-jamun {
-  bottom: -40px;
-  right: -22px;
-}
-.floaters .f-leaf {
-  top: 42%;
-  right: -46px;
-  z-index: 0;
-}
-.food-strip {
-  display: flex;
-  gap: 0.75rem;
-  margin-top: 2rem;
-  align-items: flex-end;
-}
-
 /* Chat empty state: a little table of food. */
 .empty-scene {
   display: flex;
@@ -1905,17 +2064,6 @@ html {
   border-radius: 4px 999px 999px 4px;
 }
 
-@media (max-width: 1023px) {
-  .floaters .f-leaf,
-  .floaters .f-chilli {
-    display: none;
-  }
-}
-@media (max-width: 520px) {
-  .floaters {
-    display: none;
-  }
-}
 
 @keyframes wallpaper-drift {
   to {
@@ -2026,4 +2174,715 @@ html {
 .status-page .lede {
   color: var(--muted);
   max-width: 36ch;
+}
+
+/* ---------- Dish cards: what Genie found, as a shelf you can scroll sideways ---------- */
+.shelf {
+  list-style: none;
+  display: flex;
+  gap: 0.625rem;
+  margin: 0.625rem 0 0.25rem;
+  padding: 0.25rem 0.125rem 0.75rem;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+}
+.dish-card {
+  flex: none;
+  width: 172px;
+  display: grid;
+  grid-template-rows: auto auto auto auto 1fr;
+  gap: 0.25rem;
+  padding: 0.75rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  scroll-snap-align: start;
+  transition:
+    opacity var(--d-base) var(--ease-out),
+    transform var(--d-base) var(--ease-out),
+    border-color var(--d-fast) ease,
+    box-shadow var(--d-fast) ease;
+  transition-delay: calc(var(--i) * 40ms), calc(var(--i) * 40ms), 0ms, 0ms;
+  @starting-style {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.messages[data-restored] .dish-card {
+  transition-delay: 0ms;
+}
+/* The dish sits on a little sunken plate and tilts when you point at the card. */
+.dish-plate {
+  display: grid;
+  place-items: center;
+  height: 68px;
+  margin-bottom: 0.25rem;
+  border-radius: var(--radius-sm);
+  background: var(--sunken);
+}
+.dish-plate .art {
+  transition: transform var(--d-base) var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .dish-card:hover {
+    border-color: var(--accent-text);
+    box-shadow: var(--shadow);
+    transform: translateY(-2px);
+    transition-delay: 0ms;
+  }
+  .dish-card:hover .dish-plate .art {
+    transform: rotate(-7deg) scale(1.12);
+  }
+}
+.dish-name {
+  display: flex;
+  align-items: baseline;
+  gap: 0.375rem;
+  font-weight: 600;
+  font-size: 0.9375rem;
+  line-height: 1.25;
+}
+.dish-from {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dish-facts {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.dish-buy {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  align-self: end;
+  margin-top: 0.375rem;
+}
+.dish-price {
+  font-family: var(--font-serif);
+  font-size: 1.0625rem;
+  font-variant-numeric: tabular-nums;
+}
+/* The square-and-dot mark printed on food packets in India: green veg, brown non-veg, yellow egg. */
+.diet-mark {
+  flex: none;
+  position: relative;
+  top: 1px;
+  width: 12px;
+  height: 12px;
+  border: 1.5px solid var(--mark);
+  border-radius: 3px;
+  --mark: var(--accent-text);
+}
+.diet-mark::after {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border-radius: 50%;
+  background: var(--mark);
+}
+.diet-mark.nonveg {
+  --mark: var(--chilli);
+}
+.diet-mark.egg {
+  --mark: var(--spice);
+}
+/* Spice level as five small chillies. */
+.heat {
+  display: inline-flex;
+  gap: 2px;
+}
+.heat i {
+  width: 9px;
+  height: 4px;
+  border-radius: 3px 999px 999px 3px;
+  background: var(--border);
+  transform: rotate(-20deg);
+}
+.heat i[data-on] {
+  background: var(--chilli);
+}
+.add-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  height: 30px;
+  padding: 0 0.75rem 0 0.625rem;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--accent-text);
+  background: var(--accent-soft);
+  border: 1px solid transparent;
+  border-radius: 999px;
+  cursor: pointer;
+  transition:
+    background-color var(--d-fast) ease,
+    color var(--d-fast) ease,
+    transform var(--d-press) var(--ease-out);
+}
+/* A plus drawn from two bars; it turns a quarter when the button is pressed. */
+.add-button::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  background:
+    linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat,
+    linear-gradient(currentColor, currentColor) center / 2px 100% no-repeat;
+  transition: transform var(--d-base) var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .add-button:hover:not(:disabled) {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+}
+.add-button:active:not(:disabled) {
+  transform: scale(0.94);
+}
+.add-button:active:not(:disabled)::before {
+  transform: rotate(90deg);
+}
+.add-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Order card: what was ordered, when it arrives, and a way to cancel. */
+.order-lines {
+  list-style: none;
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.9375rem;
+}
+.order-lines li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.order-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.arriving {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  white-space: nowrap;
+}
+.cancel-order {
+  justify-self: start;
+  padding: 0;
+  font-size: 0.875rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.cancel-order:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dish-card,
+  .dish-card:hover,
+  .dish-plate .art,
+  .dish-card:hover .dish-plate .art,
+  .add-button::before {
+    transform: none;
+    transition-delay: 0ms;
+  }
+}
+
+/* The side column never makes the page scroll: if its cards outgrow the screen it scrolls by itself.
+   The padding and negative margin leave room for the cards' shadows inside the scroll box. */
+.genie > .side {
+  max-height: calc(100dvh - 56px - 3rem);
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: 0 12px 16px;
+  margin: 0 -12px;
+}
+.dish-card {
+  position: relative;
+}
+.dish-card.pick {
+  border-color: var(--spice);
+}
+.pick-tag {
+  position: absolute;
+  top: -9px;
+  left: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.0625rem 0.5rem;
+  border-radius: 999px;
+  background: var(--spice-soft);
+  border: 1px solid var(--spice);
+  color: var(--spice);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  transform: rotate(-2deg);
+}
+.shelf {
+  padding-top: 0.75rem;
+}
+
+/* ---------- Forms, round two: art in the headings, drawn controls ---------- */
+.card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1rem;
+}
+.card-head .art {
+  flex: none;
+  margin-bottom: -0.25rem;
+}
+.head-scene {
+  display: flex;
+  align-items: flex-end;
+  flex: none;
+}
+.head-scene .art:first-child {
+  margin-right: -0.5rem;
+}
+.choice {
+  align-items: center;
+}
+.choice .art {
+  flex: none;
+  transition: transform var(--d-base) var(--ease-out);
+}
+.choice:has(input:checked) .art {
+  transform: rotate(-8deg) scale(1.12);
+}
+/* The browser's dropdown arrow is replaced by our own chevron. */
+select {
+  appearance: none;
+  padding-right: 2.25rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='m6 9 6 6 6-6' stroke='%237a7f70' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 16px;
+  cursor: pointer;
+}
+/* No browser spinner arrows on the budget field. */
+input[type="number"] {
+  appearance: textfield;
+}
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  appearance: none;
+}
+.with-glyph {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+.glyph-badge {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: 9px;
+  background: var(--spice-soft);
+  color: var(--spice);
+  transform: rotate(-4deg);
+}
+@media (max-width: 520px) {
+  .card-head .art,
+  .head-scene {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .choice .art,
+  .choice:has(input:checked) .art,
+  .chip svg,
+  .chip:has(input:checked) svg {
+    transform: none;
+  }
+  .choice:has(input:checked)::after {
+    animation: none;
+  }
+}
+
+/* ============================================================
+   Print language. Everything on screen is "printed" the way the
+   food illustrations are: an ink outline, and a flat colour laid
+   down slightly out of register (a hard offset shadow, no blur).
+   Buttons are physical: they lift on hover and press into their
+   shadow on click. This section restyles the boxes defined above.
+   ============================================================ */
+.card,
+.panel,
+.chat,
+.demo,
+.preview-card,
+.dish-card,
+.ticket {
+  border: 1.5px solid var(--line);
+  box-shadow: 5px 5px 0 var(--offset);
+}
+.chat {
+  box-shadow: 6px 6px 0 var(--accent);
+}
+.preview-card {
+  box-shadow:
+    inset 0 5px 0 var(--spice),
+    5px 5px 0 var(--spice);
+}
+.order-card {
+  box-shadow: 5px 5px 0 var(--accent);
+}
+.dish-card {
+  box-shadow: 3px 3px 0 var(--offset);
+}
+.dish-card.pick {
+  border-color: var(--line);
+  box-shadow: 3px 3px 0 var(--spice);
+}
+@media (hover: hover) and (pointer: fine) {
+  .dish-card:hover {
+    border-color: var(--line);
+    box-shadow: 5px 5px 0 var(--accent);
+    transform: translate(-2px, -2px);
+  }
+}
+.ticket {
+  box-shadow: none; /* the torn-edge mask would clip it */
+}
+.dish-plate,
+.stage-scene {
+  border: 1.5px dashed color-mix(in oklab, var(--line) 35%, transparent);
+}
+
+/* Buttons sit on their shadow; hover lifts them, a click presses them flat. */
+.button,
+.add-button,
+.chip-button,
+.cart-pill,
+.send {
+  border: 1.5px solid var(--line);
+  box-shadow: 3px 3px 0 var(--line);
+  transition:
+    background-color 150ms ease,
+    color 150ms ease,
+    opacity var(--d-base) var(--ease-out),
+    transform var(--d-press) var(--ease-out),
+    box-shadow var(--d-press) var(--ease-out);
+}
+.button.small,
+.add-button,
+.chip-button,
+.cart-pill,
+.send {
+  box-shadow: 2px 2px 0 var(--line);
+}
+.button.ghost,
+.button.secondary {
+  background: var(--surface);
+  border-color: var(--line);
+}
+@media (hover: hover) and (pointer: fine) {
+  .button:hover:not(:disabled),
+  .chip-button:hover,
+  .cart-pill:hover,
+  .add-button:hover:not(:disabled),
+  .send:hover:not(:disabled) {
+    transform: translate(-1px, -1px);
+    box-shadow: 4px 4px 0 var(--line);
+    border-color: var(--line);
+  }
+  .button.ghost:hover:not(:disabled) {
+    background: var(--spice-soft);
+    border-color: var(--line);
+  }
+  .chip-button:hover {
+    background: var(--spice-soft);
+    color: var(--ink);
+  }
+}
+.button:active:not(:disabled),
+.chip-button:active,
+.cart-pill:active,
+.add-button:active:not(:disabled),
+.send:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 0 0 0 var(--line);
+}
+.button:disabled,
+.send:disabled,
+.add-button:disabled {
+  box-shadow: none;
+  transform: none;
+}
+
+/* Fields: an ink line, and a turmeric offset when you are typing in them. */
+input:not([type="radio"]):not([type="checkbox"]),
+select,
+textarea {
+  border: 1.5px solid var(--line);
+}
+input:not([type="radio"]):not([type="checkbox"]):focus,
+select:focus,
+textarea:focus {
+  border-color: var(--line);
+  box-shadow: 3px 3px 0 var(--spice);
+}
+.composer textarea,
+.composer textarea:focus,
+.craving-box input:not([type="radio"]):not([type="checkbox"]),
+.craving-box input:not([type="radio"]):not([type="checkbox"]):focus {
+  border: 0;
+  box-shadow: none;
+}
+.choice,
+.chip {
+  border: 1.5px solid var(--line);
+  background: var(--surface);
+}
+.choice:has(input:checked) {
+  border-color: var(--line);
+  box-shadow: 3px 3px 0 var(--accent);
+  transform: translate(-1px, -1px);
+}
+.chip:has(input:checked) {
+  box-shadow: 2px 2px 0 var(--guard);
+  transform: translate(-1px, -1px);
+}
+.composer {
+  border: 1.5px solid var(--line);
+  box-shadow: 4px 4px 0 var(--spice);
+  transition:
+    box-shadow var(--d-fast) var(--ease-out),
+    transform var(--d-fast) var(--ease-out);
+}
+.composer:focus-within {
+  border-color: var(--line);
+  box-shadow: 6px 6px 0 var(--spice);
+  transform: translate(-1px, -1px);
+}
+
+/* Header: the brand is a stamped badge; the signed-in name is a pill you can tell is a link. */
+.site-header {
+  border-bottom: 1.5px solid var(--line);
+  background: color-mix(in oklab, var(--bg) 88%, transparent);
+}
+.brand {
+  gap: 0.5rem;
+  font-size: 1.375rem;
+}
+.brand b {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: 1.375rem;
+  color: var(--accent-text);
+  margin-left: -0.125rem;
+}
+.brand-badge,
+.genie-badge {
+  display: grid;
+  place-items: center;
+  flex: none;
+  border: 1.5px solid var(--line);
+  border-radius: 50%;
+  background: var(--spice-soft);
+  color: var(--spice);
+  box-shadow: 2px 2px 0 var(--line);
+}
+.brand-badge {
+  width: 32px;
+  height: 32px;
+  transition: transform var(--d-base) var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .brand:hover .brand-badge {
+    transform: rotate(-14deg) scale(1.08);
+  }
+}
+.nav .me {
+  height: 34px;
+  padding: 0 0.75rem 0 0.25rem;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 2px 2px 0 var(--line);
+  transition:
+    transform var(--d-press) var(--ease-out),
+    box-shadow var(--d-press) var(--ease-out);
+}
+.nav .me:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 var(--line);
+}
+.nav .me:active {
+  transform: translate(2px, 2px);
+  box-shadow: 0 0 0 var(--line);
+}
+.avatar {
+  width: 24px;
+  height: 24px;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+/* Chat header: Genie has a face (the lamp), and it wobbles while working. */
+.chat-head {
+  border-bottom: 1.5px solid var(--line);
+  background: var(--spice-soft);
+}
+.chat-id {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+.genie-badge {
+  width: 42px;
+  height: 42px;
+  background: var(--surface);
+}
+.genie-badge.working {
+  animation: lamp-rub 900ms ease-in-out infinite;
+}
+.chat-head h1 {
+  font-size: 1.375rem;
+  line-height: 1.1;
+}
+.chat-head .hint {
+  color: color-mix(in oklab, var(--ink) 70%, transparent);
+}
+/* The plus on "New chat" is drawn from two bars, like the Add button. */
+.new-chat::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  background:
+    linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat,
+    linear-gradient(currentColor, currentColor) center / 2px 100% no-repeat;
+}
+.msg-user {
+  border: 1.5px solid var(--line);
+  border-radius: 18px 18px 4px 18px;
+  box-shadow: 3px 3px 0 var(--line);
+}
+.genie-avatar {
+  border: 1.5px solid var(--line);
+}
+.pick-tag,
+.eta-chip,
+.qty {
+  border: 1.5px solid var(--line);
+}
+.eta-chip {
+  background: var(--spice-soft);
+  color: var(--ink);
+}
+.sheet {
+  border-top: 1.5px solid var(--line);
+}
+.site-footer {
+  border-top: 1.5px dashed color-mix(in oklab, var(--line) 40%, transparent);
+}
+@keyframes lamp-rub {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(-9deg);
+  }
+  75% {
+    transform: rotate(9deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .genie-badge.working {
+    animation: none;
+  }
+  .button,
+  .chip-button,
+  .add-button,
+  .send,
+  .cart-pill,
+  .nav .me,
+  .composer:focus-within,
+  .choice:has(input:checked),
+  .chip:has(input:checked) {
+    transform: none !important;
+  }
+}
+.checkout {
+  width: 100%;
+  margin-top: 0.25rem;
+}
+/* Restored history appears at once: no staggered entrance for old dish cards. */
+.messages[data-restored] .dish-card {
+  transition: none;
+}
+
+/* Landing touch-ups: ticket shadows come from the list (a mask would clip the ticket's own), serif on the small headings. */
+.courses ol {
+  filter: drop-shadow(5px 5px 0 var(--offset));
+}
+.ticket {
+  border-width: 1.5px;
+}
+.ticket h3,
+.house-rules h3 {
+  font-family: var(--font-serif);
+  font-weight: 400;
+}
+.craving {
+  width: min(100%, 720px);
+  justify-items: center;
+}
+.craving-box {
+  width: min(100%, 560px);
+}
+.craving .suggestions {
+  max-width: none;
+}
+.scribbled svg {
+  bottom: -0.04em;
+}
+.nav {
+  white-space: nowrap;
+}
+.me-name {
+  max-width: 14ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 520px) {
+  .site-header {
+    padding: 0 0.875rem;
+  }
+  .nav {
+    gap: 0.625rem;
+  }
+  /* On a phone the avatar alone is the profile link. */
+  .me-name {
+    display: none;
+  }
+  .nav .me {
+    padding: 0 0.25rem;
+  }
+}
+/* Small text on the turmeric tint uses ink, not turmeric, so it stays readable. */
+.pick-tag {
+  color: var(--ink);
+}
+.pick-tag svg {
+  color: var(--spice);
 }

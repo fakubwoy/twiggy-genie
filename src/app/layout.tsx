@@ -53,7 +53,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <InkFilter />
         <header className="site-header">
           <Link href="/" className="brand">
-            Twiggy <LampIcon className="lamp" /> <b>Genie</b>
+            <span className="brand-badge">
+              <LampIcon size={18} />
+            </span>
+            Twiggy <b>Genie</b>
           </Link>
           {/* The header is static; only the signed-in part waits for the session cookie. */}
           <Suspense fallback={<nav className="nav" />}>

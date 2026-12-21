@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { KNOWN_ALLERGENS } from "@/domain/diet";
 import { CITY_CENTERS } from "@/domain/geo";
+import { CurryLeaf, Drumstick, Egg, Sprout } from "./food-art";
+import { Glyph, hasGlyph } from "./icons";
 
 export type ProfileValues = {
   name: string;
@@ -13,12 +15,12 @@ export type ProfileValues = {
   budget: string; // kept as text while editing; empty means "no default budget"
 };
 
-const DIETS: { value: ProfileValues["diet"]; label: string; hint: string }[] = [
-  { value: "veg", label: "Vegetarian", hint: "No meat, fish or egg" },
-  { value: "eggetarian", label: "Eggetarian", hint: "Vegetarian plus egg" },
-  { value: "jain", label: "Jain", hint: "Vegetarian, no root vegetables" },
-  { value: "nonveg", label: "Non-veg", hint: "Everything" },
-];
+const DIETS = [
+  { value: "veg", label: "Vegetarian", hint: "No meat, fish or egg", Art: CurryLeaf },
+  { value: "eggetarian", label: "Eggetarian", hint: "Vegetarian plus egg", Art: Egg },
+  { value: "jain", label: "Jain", hint: "Vegetarian, no root vegetables", Art: Sprout },
+  { value: "nonveg", label: "Non-veg", hint: "Everything", Art: Drumstick },
+] as const;
 
 const ALLERGEN_LABELS: Record<string, string> = { tree_nut: "tree nuts", peanut: "peanuts", shellfish: "shellfish" };
 
@@ -43,6 +45,7 @@ export function ProfileFields({ values, onChange }: { values: ProfileValues; onC
           {DIETS.map((d) => (
             <label key={d.value} className="choice">
               <input type="radio" name="diet" checked={values.diet === d.value} onChange={() => set("diet", d.value)} />
+              <d.Art size={34} />
               <span>
                 {d.label}
                 <small>{d.hint}</small>
@@ -59,6 +62,7 @@ export function ProfileFields({ values, onChange }: { values: ProfileValues; onC
           {KNOWN_ALLERGENS.map((code) => (
             <label key={code} className="chip">
               <input type="checkbox" checked={values.allergens.includes(code)} onChange={() => toggleAllergen(code)} />
+              {hasGlyph(code) && <Glyph name={code} size={15} />}
               <span>{ALLERGEN_LABELS[code] ?? code}</span>
             </label>
           ))}

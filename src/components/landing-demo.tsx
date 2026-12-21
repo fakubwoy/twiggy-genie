@@ -1,4 +1,5 @@
-import { LampIcon } from "./icons";
+import { DishArt } from "./food-art";
+import { Glyph, LampIcon } from "./icons";
 
 /**
  * A scripted, static mini conversation for the signed-out landing page. It is
@@ -17,14 +18,18 @@ export function LandingDemo() {
       <div className="steps" style={d(1)}>
         <div className="step ok">
           <div className="summary-row">
-            <span className="disc ok">✓</span>
+            <span className="disc ok">
+              <Glyph name="search" size={12} />
+            </span>
             <span className="step-label">Searched restaurants</span>
             <span className="step-summary">6 places found, 4 kept out for your profile</span>
           </div>
         </div>
         <div className="step ok">
           <div className="summary-row">
-            <span className="disc ok">✓</span>
+            <span className="disc ok">
+              <Glyph name="bag" size={12} />
+            </span>
             <span className="step-label">Updated your cart</span>
             <span className="step-summary">1 item, Rs 258</span>
           </div>
@@ -47,7 +52,9 @@ export function LandingDemo() {
         </div>
         <ul className="menu-lines">
           <li>
-            <span>1 × Chilli Paneer</span>
+            <span className="line-name">
+              <DishArt name="Chilli Paneer" size={22} />1 × Chilli Paneer
+            </span>
             <span className="leader" />
             <span>Rs 228</span>
           </li>

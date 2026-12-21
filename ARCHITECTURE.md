@@ -202,6 +202,17 @@ Status is a pure function of time since `placed_at`: ACCEPTED after 1 minute, PR
 
 SSE rather than WebSockets: updates only go from server to browser, SSE is plain HTTP so the existing session auth works unchanged, and reconnecting is built into the browser.
 
+### The interface
+
+The whole UI is drawn for this project: no icon library, no component kit, no animation library.
+
+- **Print language.** The food illustrations (`src/components/food-art.tsx`) are drawn like a two-colour print: an ink outline with the colour laid down slightly off-register. The interface copies that: every card has an ink line and a hard offset shadow (`--line`, `--offset` in `globals.css`, section "Print language"), and buttons lift on hover and press into their shadow on click.
+- **Dish cards.** A successful `search_restaurants` or `get_menu` result is shown as a row of cards (`src/components/genie/dish-shelf.tsx`) with the Indian veg / non-veg mark, spice level and delivery time. Dishes that Genie names in its reply are sorted first and marked as its picks. "Add" does not call the API: it sends a chat message ("Add 1 X from Y"), so every change still goes through Genie and the same guardrails. The "Checkout" and "Cancel this order" buttons work the same way.
+- **Less repeated text.** Because the cards, cart and preview are on screen, the prompt tells Genie not to list them again. Replies are shorter, which also means fewer output tokens.
+- **Landing page.** The first thing on it is a message box. What the visitor types travels in the URL (`?craving=`) through sign-up and is waiting in Genie's message box afterwards.
+- **Glyphs.** Small line icons (tool steps, food rules, allergens) are one SVG path each in a table in `src/components/icons.tsx`. Ticks, plus signs and the dropdown arrow are drawn in CSS or SVG, not font characters, so they look the same on every device.
+- Motion is CSS only and everything stops for `prefers-reduced-motion`.
+
 ## Trade-offs
 
 | Decision | Why | Cost |

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Glyph } from "@/components/icons";
 import { sendJson } from "@/lib/api-client";
 
 /** Lets a signed-in user create a bearer token for an MCP client (Claude Desktop, Cursor, MCP Inspector). */
@@ -22,7 +23,12 @@ export function McpTokenCard() {
 
   return (
     <section className="card">
-      <h2>Connect an MCP client</h2>
+      <h2 className="with-glyph">
+        <span className="glyph-badge">
+          <Glyph name="plug" size={16} />
+        </span>
+        Connect an MCP client
+      </h2>
       <p className="hint">
         Use Twiggy from Claude Desktop, Cursor or MCP Inspector. Server URL: <code>{mcpUrl}</code> (Streamable HTTP),
         with the token below as a Bearer token. It lasts 30 days.

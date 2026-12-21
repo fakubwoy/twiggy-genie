@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ProfileFields, profileBody, type ProfileValues } from "@/components/profile-fields";
+import { Thali } from "@/components/food-art";
+import { Glyph } from "@/components/icons";
 import { sendJson } from "@/lib/api-client";
 import type { PublicUser } from "@/lib/current-user";
 
@@ -44,8 +46,13 @@ export function ProfileForm({ user }: { user: PublicUser }) {
 
   return (
     <form className="card form" onSubmit={save}>
-      <h1>Your profile</h1>
-      <p className="hint">Signed in as {user.email}</p>
+      <div className="card-head">
+        <div>
+          <h1>Your profile</h1>
+          <p className="hint">Signed in as {user.email}</p>
+        </div>
+        <Thali size={72} />
+      </div>
       <ProfileFields key={version} values={values} onChange={setValues} />
       {status && !status.ok && (
         <p className="error" role="alert">
@@ -59,7 +66,7 @@ export function ProfileForm({ user }: { user: PublicUser }) {
         {/* key remounts the message so its entrance replays on every save */}
         {status?.ok && (
           <span key={version} className="saved" role="status">
-            ✓ {status.text}
+            <Glyph name="check" size={15} /> {status.text}
           </span>
         )}
       </div>

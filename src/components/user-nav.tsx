@@ -21,7 +21,7 @@ export async function UserNav() {
         <span className="avatar" aria-hidden>
           {(user.name || user.email).charAt(0).toUpperCase()}
         </span>
-        {user.name || user.email}
+        <span className="me-name">{user.name || user.email}</span>
       </Link>
       <SignOutButton />
     </nav>
