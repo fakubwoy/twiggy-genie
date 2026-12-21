@@ -32,29 +32,29 @@ function isToolSuccess(m: ChatMessage): boolean {
   }
 }
 
-/** Index of the last successful preview_order result in the history, or -1. */
-function lastPreviewIndex(history: ChatMessage[]): number {
-  const previewCallIds = new Set(
+/** Indexes of the successful results of one tool, in history order. */
+function successfulResults(history: ChatMessage[], toolName: string): number[] {
+  const callIds = new Set(
     history.flatMap((m) =>
-      m.role === "assistant" ? (m.tool_calls ?? []).filter((c) => c.function.name === "preview_order").map((c) => c.id) : [],
+      m.role === "assistant" ? (m.tool_calls ?? []).filter((c) => c.function.name === toolName).map((c) => c.id) : [],
     ),
   );
-  for (let i = history.length - 1; i >= 0; i--) {
-    const m = history[i];
-    if (m.role === "tool" && previewCallIds.has(m.tool_call_id) && isToolSuccess(m)) return i;
-  }
-  return -1;
+  return history.flatMap((m, i) => (m.role === "tool" && callIds.has(m.tool_call_id) && isToolSuccess(m) ? [i] : []));
 }
 
 /**
  * Returns why place_order must not run yet, or null if it may. Rules:
- * 1. A successful preview_order exists, and the user's latest message came after it.
+ * 1. Since the cart last changed, a preview_order succeeded, and the user's latest message came after it.
  * 2. That latest message is an explicit yes.
- * 3. confirm_high_value (totals above Rs 2000) needs a second, separate yes after the preview.
+ * 3. confirm_high_value (totals above Rs 2000) needs a second, separate yes.
+ * Yeses count from the first preview after the last cart change, not from the latest
+ * preview: re-previewing an unchanged cart must not erase what the user already said
+ * (an eval caught the model looping on exactly that). Any cart change starts over.
  */
 export function placeOrderBlock(history: ChatMessage[], args: { confirm_high_value?: boolean }): string | null {
-  const preview = lastPreviewIndex(history);
-  if (preview === -1) return "Call preview_order and show the preview to the user first.";
+  const lastChange = successfulResults(history, "add_to_cart").at(-1) ?? -1;
+  const preview = successfulResults(history, "preview_order").find((i) => i > lastChange);
+  if (preview === undefined) return "Call preview_order and show the preview to the user first.";
 
   const userAfter = history
     .slice(preview + 1)
@@ -65,7 +65,7 @@ export function placeOrderBlock(history: ChatMessage[], args: { confirm_high_val
   }
   const yeses = userAfter.filter(isExplicitYes).length;
   if (args.confirm_high_value && yeses < 2) {
-    return "The total is above Rs 2000. Tell the user the exact total and ask them to confirm it once more before using confirm_high_value.";
+    return "The total is above Rs 2000. Do not call preview_order again. Tell the user the exact total and ask them to confirm it once more; then call place_order with confirm_high_value=true.";
   }
   return null;
 }

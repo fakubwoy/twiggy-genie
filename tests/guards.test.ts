@@ -52,6 +52,22 @@ describe("placeOrderBlock", () => {
     expect(placeOrderBlock([call("a", "preview_order"), ok("a"), user("yes but make it 2")], {})).toMatch(/not confirmed/);
   });
 
+  it("keeps the user's yes when the model re-previews an unchanged cart (eval intent 5)", () => {
+    const h = [
+      call("a", "add_to_cart"), ok("a"), call("p1", "preview_order"), ok("p1"), said("Rs 2890, place it?"), user("yes"),
+      call("p2", "preview_order"), ok("p2"), said("Please confirm the Rs 2890 total once more"), user("yes, confirm"),
+    ];
+    expect(placeOrderBlock(h, { confirm_high_value: true })).toBeNull();
+  });
+
+  it("starts over when the cart changes after a yes", () => {
+    const h = [
+      call("a", "add_to_cart"), ok("a"), call("p1", "preview_order"), ok("p1"), user("yes"),
+      call("b", "add_to_cart"), ok("b"), said("Added a drink. Place it?"), user("yes"),
+    ];
+    expect(placeOrderBlock(h, {})).toMatch(/preview_order/);
+  });
+
   it("needs two yeses for a high-value order", () => {
     const once = [call("a", "preview_order"), ok("a"), said("Place it?"), user("yes")];
     expect(placeOrderBlock(once, { confirm_high_value: true })).toMatch(/2000/);
