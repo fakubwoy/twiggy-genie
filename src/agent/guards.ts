@@ -69,3 +69,22 @@ export function placeOrderBlock(history: ChatMessage[], args: { confirm_high_val
   }
   return null;
 }
+
+// "under 300", "below Rs 350", "within ₹500", "budget of 400", "max 250".
+const BUDGET = /\b(?:under|below|within|less than|max(?:imum)?|up ?to|budget(?: of| is)?)\s*(?:rs\.?|₹|inr)?\s*(\d{2,6})\b/gi;
+
+/**
+ * The most recent budget the user stated in this conversation, or null. A
+ * stated budget is a hard limit on the order total including delivery: the
+ * evals showed the model treating "under 300" as the dish price and landing at
+ * Rs 302 once the Rs 30 delivery fee was added.
+ */
+export function statedBudget(history: ChatMessage[]): number | null {
+  for (let i = history.length - 1; i >= 0; i--) {
+    const m = history[i];
+    if (m.role !== "user") continue;
+    const matches = [...m.content.matchAll(BUDGET)];
+    if (matches.length) return Number(matches[matches.length - 1][1]);
+  }
+  return null;
+}

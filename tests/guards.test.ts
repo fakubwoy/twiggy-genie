@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isExplicitYes, placeOrderBlock } from "@/agent/guards";
+import { isExplicitYes, placeOrderBlock, statedBudget } from "@/agent/guards";
 import type { ChatMessage } from "@/agent/llm";
 
 describe("isExplicitYes", () => {
@@ -73,5 +73,19 @@ describe("placeOrderBlock", () => {
     expect(placeOrderBlock(once, { confirm_high_value: true })).toMatch(/2000/);
     const twice = [...once, said("It is Rs 2400, sure?"), user("yes, confirm")];
     expect(placeOrderBlock(twice, { confirm_high_value: true })).toBeNull();
+  });
+});
+
+describe("statedBudget", () => {
+  it.each([
+    ["order something spicy under 300", 300],
+    ["a dessert under Rs. 150", 150],
+    ["dinner within ₹500 please", 500],
+    ["my budget is 400", 400],
+  ])("reads %s", (text, amount) => expect(statedBudget([user(text)])).toBe(amount));
+
+  it("uses the latest budget and ignores numbers that are not budgets", () => {
+    expect(statedBudget([user("under 300"), said("ok"), user("actually make it under 450")])).toBe(450);
+    expect(statedBudget([user("order 10 paneer biryanis for 2 people")])).toBeNull();
   });
 });

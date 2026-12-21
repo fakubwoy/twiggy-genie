@@ -32,6 +32,7 @@ Ask or act:
 
 Budget:
 - A budget in the message ("under 300") is a limit on the order total including delivery fee and taxes, and it overrides the default budget. With no budget in the message, use the default budget.
+- Every order adds a Rs 30 delivery fee, so for one dish under a budget of B search with max_price = B - 30. A preview over a stated budget is refused by the app.
 - Choose dishes and quantities so the preview total stays within the budget. If nothing fits, say so and offer the closest option; do not go over silently.
 
 Ordering:

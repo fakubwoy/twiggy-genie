@@ -5,7 +5,7 @@ import type { Db } from "@/db/types";
 import { DomainError } from "@/domain/errors";
 import { UNTRUSTED_NOTICE } from "@/domain/untrusted";
 import { findTool, TWIGGY_TOOLS } from "@/tools/twiggy-tools";
-import { placeOrderBlock } from "./guards";
+import { placeOrderBlock, statedBudget } from "./guards";
 import { llmConfig, streamChat, type ChatMessage, type LlmConfig, type ToolCall, type ToolSpec, type Usage } from "./llm";
 import { systemPrompt } from "./prompt";
 
@@ -116,7 +116,20 @@ async function executeTool(ctx: { db: Db; user: User }, history: ChatMessage[], 
   }
 
   try {
-    return { ok: true, data: await tool.run(ctx, parsed.data) };
+    const data = await tool.run(ctx, parsed.data);
+    // A budget the user stated ("under 300") caps the total, delivery included.
+    const budget = statedBudget(history);
+    if (name === "preview_order" && budget !== null && (data as { total: number }).total > budget) {
+      const total = (data as { total: number }).total;
+      return {
+        ok: false,
+        error: {
+          code: "OVER_STATED_BUDGET",
+          message: `The total would be Rs ${total} (including the Rs 30 delivery fee), over the user's budget of Rs ${budget}. Choose cheaper dishes or a smaller quantity, or tell the user nothing fits and ask whether to go over.`,
+        },
+      };
+    }
+    return { ok: true, data };
   } catch (err) {
     if (err instanceof DomainError) return { ok: false, error: { code: err.code, message: err.message } };
     throw err;
