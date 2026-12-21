@@ -18,7 +18,7 @@
   --accent-ink: #fbfaf4;
   --accent-soft: #e4efdf;
   --accent-text: var(--accent);
-  --spice: #d9952b;
+  --spice: #b06e12; /* icons on --spice-soft need 3:1 */
   --spice-soft: #fbefd3;
   --guard: #4b5bb8;
   --guard-soft: #e9ebf8;
@@ -582,6 +582,56 @@ input[type="checkbox"] {
   border-top: 1px solid var(--border);
 }
 
+/* ---------- Site chrome: skip link, footer, selection, scrollbars ---------- */
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -3rem;
+  z-index: 100;
+  padding: 0.5rem 0.875rem;
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: var(--accent-ink);
+  transition: top var(--d-fast) var(--ease-out);
+}
+.skip-link:focus {
+  top: 0.75rem;
+}
+.site-footer {
+  width: 100%;
+  max-width: 1200px;
+  margin: auto auto 0;
+  padding: 1.25rem 1.5rem calc(1.5rem + env(safe-area-inset-bottom));
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+/* The chat fills the screen; a footer there would only add a second scrollbar. */
+body:has(.genie) .site-footer {
+  display: none;
+}
+::selection {
+  background: var(--spice-soft);
+  color: var(--ink);
+}
+html {
+  scrollbar-color: var(--border) transparent;
+}
+
+/* 404 and error pages */
+.status-page {
+  justify-items: center;
+  text-align: center;
+  padding-top: 4rem;
+}
+.status-page .art {
+  margin-bottom: 0.5rem;
+}
+
 /* ---------- Genie chat ---------- */
 .page.wide {
   padding-top: 1.5rem;
@@ -797,7 +847,7 @@ input[type="checkbox"] {
   position: absolute;
   left: 1rem;
   right: 1rem;
-  bottom: 1rem;
+  bottom: calc(1rem + env(safe-area-inset-bottom));
   max-width: 760px;
   margin: 0 auto;
   display: flex;
@@ -1972,4 +2022,8 @@ input[type="checkbox"] {
   .spice-burst {
     display: none;
   }
+}
+.status-page .lede {
+  color: var(--muted);
+  max-width: 36ch;
 }

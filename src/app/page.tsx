@@ -7,7 +7,7 @@ import { currentUser } from "@/lib/current-user";
 
 export default function Home() {
   return (
-    <Suspense fallback={<main className="page" />}>
+    <Suspense fallback={<main id="main" className="page" />}>
       <HomeContent />
     </Suspense>
   );
@@ -17,13 +17,13 @@ async function HomeContent() {
   const user = await currentUser();
   if (user) {
     return (
-      <main className="page wide">
+      <main id="main" className="page wide">
         <GenieChat user={user} />
       </main>
     );
   }
   return (
-    <main className="page">
+    <main id="main" className="page">
       <section className="landing">
         <div>
           <p className="eyebrow">Food, by conversation</p>
