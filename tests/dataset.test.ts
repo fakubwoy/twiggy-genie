@@ -22,8 +22,9 @@ describe.skipIf(!hasDataset)("real dataset", () => {
 
   beforeAll(async () => {
     data = await readDataset(dir);
-    db = drizzle(new PGlite(), { schema });
-    await migrate(db, { migrationsFolder: path.resolve(import.meta.dirname, "../drizzle") });
+    const pg = drizzle(new PGlite(), { schema });
+    await migrate(pg, { migrationsFolder: path.resolve(import.meta.dirname, "../drizzle") });
+    db = pg;
     await seedDataset(db, data);
   });
 

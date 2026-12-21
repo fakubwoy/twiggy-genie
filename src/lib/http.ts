@@ -1,3 +1,4 @@
+import { unstable_rethrow } from "next/navigation";
 import { z } from "zod";
 import type { User } from "@/db/schema";
 import { getDb } from "@/db/client";
@@ -34,6 +35,9 @@ export function route<Args extends unknown[]>(handler: (...args: Args) => Promis
     try {
       return await handler(...args);
     } catch (err) {
+      // Let Next.js internal control-flow errors through (for example the one it
+      // throws at build time to mark a GET handler as dynamic).
+      unstable_rethrow(err);
       if (err instanceof DomainError) {
         // Guardrail refusals (diet, allergen, closed) default to 422.
         return json({ error: { code: err.code, message: err.message, details: err.details } }, STATUS[err.code] ?? 422);
