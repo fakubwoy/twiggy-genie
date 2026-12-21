@@ -7,6 +7,7 @@ import type { CartView, OrderPreview, OrderView, SearchResult } from "@/domain/v
 import type { PublicUser } from "@/lib/current-user";
 import { Chai, Chilli, Curry, Handi, Jamun, Samosa } from "../food-art";
 import { BagIcon, LampIcon, SendIcon } from "../icons";
+import { DishShelf, shelfDishes } from "./dish-shelf";
 import { Markdown } from "./markdown";
 import { STAGE_TEXT, SidePanel, type RuleFlash } from "./side-panel";
 import { PreviewCard, Steps, type PreviewStatus, type ToolItem } from "./tool-trace";
@@ -91,7 +92,8 @@ function ruleFrom(name: string, ok: boolean, result: unknown): "diet" | "allerge
   return null;
 }
 
-export function GenieChat({ user }: { user: PublicUser }) {
+/** `craving` is what the visitor typed on the landing page before signing up; it waits in the message box. */
+export function GenieChat({ user, craving = "" }: { user: PublicUser; craving?: string }) {
   const storageKey = `genie:conversation:${user.id}`;
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [items, setItems] = useState<TranscriptItem[]>([]);
@@ -100,7 +102,7 @@ export function GenieChat({ user }: { user: PublicUser }) {
   const [order, setOrder] = useState<OrderView | null>(null);
   const [celebrate, setCelebrate] = useState(false);
   const [flash, setFlash] = useState<RuleFlash>(null);
-  const [input, setInput] = useState("");
+  const [input, setInput] = useState(craving);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ message: string; retry: string } | null>(null);
   const [announce, setAnnounce] = useState("");
@@ -108,6 +110,8 @@ export function GenieChat({ user }: { user: PublicUser }) {
   const composer = useRef<HTMLTextAreaElement>(null);
   const sheet = useRef<HTMLDialogElement>(null);
   const spokenStatus = useRef<string | null>(null);
+  // True while the view should follow new content; false once the user scrolls up to read back.
+  const follow = useRef(true);
 
   // showModal() would focus the close handle and show its focus ring; focus the
   // sheet itself instead. Tab still reaches the handle.
@@ -160,15 +164,13 @@ export function GenieChat({ user }: { user: PublicUser }) {
     return () => source.close();
   }, [liveOrderId]);
 
-  // Follow new content, but only if the user is already near the bottom (they may be reading back).
+  // Follow new content unless the user has scrolled up to read back.
   useEffect(() => {
     const el = scroller.current;
-    if (!el) return;
-    if (el.scrollHeight - el.scrollTop - el.clientHeight < 160 || restored) {
-      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      el.scrollTo({ top: el.scrollHeight, behavior: reduce || restored ? "auto" : "smooth" });
-    }
-  }, [items, restored]);
+    if (!el || !follow.current) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollTo({ top: el.scrollHeight, behavior: reduce || restored ? "auto" : "smooth" });
+  }, [items, restored, busy]);
 
   function refreshCart() {
     fetch("/api/cart")
@@ -227,6 +229,7 @@ export function GenieChat({ user }: { user: PublicUser }) {
     setError(null);
     setRestored(false);
     setBusy(true);
+    follow.current = true; // sending a message always brings the view back down
     setItems((prev) => [...prev, { kind: "user", text: message }]);
     try {
       const res = await fetch("/api/chat", {
@@ -260,13 +263,18 @@ export function GenieChat({ user }: { user: PublicUser }) {
     <div className="genie">
       <section className="chat" aria-label="Chat with Genie">
         <div className="chat-head">
-          <div>
-            <h1>Genie</h1>
-            <p className="hint">Shows every step. Never orders without your yes.</p>
+          <div className="chat-id">
+            <span className={`genie-badge ${busy ? "working" : ""}`} aria-hidden>
+              <LampIcon size={22} />
+            </span>
+            <div>
+              <h1>Genie</h1>
+              <p className="hint">{busy ? "On it..." : "Shows every step. Never orders without your yes."}</p>
+            </div>
           </div>
           <div className="actions">
             {items.length > 0 && (
-              <button className="link-button" onClick={newChat} disabled={busy}>
+              <button className="button small ghost new-chat" onClick={newChat} disabled={busy}>
                 New chat
               </button>
             )}
@@ -286,7 +294,15 @@ export function GenieChat({ user }: { user: PublicUser }) {
           </div>
         </div>
 
-        <div className="messages" ref={scroller} data-restored={restored || undefined}>
+        <div
+          className="messages"
+          ref={scroller}
+          data-restored={restored || undefined}
+          onScroll={(e) => {
+            const el = e.currentTarget;
+            follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+          }}
+        >
           <div className="thread" aria-live="polite">
             {items.length === 0 && (
               <div className="empty">
@@ -308,7 +324,7 @@ export function GenieChat({ user }: { user: PublicUser }) {
               </div>
             )}
 
-            {blocks.map((b) => {
+            {blocks.map((b, index) => {
               if (b.kind === "user") {
                 return (
                   <div key={b.key} className="msg-user">
@@ -330,9 +346,14 @@ export function GenieChat({ user }: { user: PublicUser }) {
                 );
               }
               const previews = b.items.filter((t) => t.name === "preview_order" && t.ok);
+              const next = blocks[index + 1];
+              // Mark Genie's picks once its reply is complete, so cards do not reshuffle while it types.
+              const reply = next?.kind === "assistant" && !(busy && next === lastBlock) ? next.text : "";
+              const dishes = shelfDishes(b.items, reply);
               return (
                 <div key={b.key} className="steps-block">
                   <Steps items={b.items} waitingId={waitingId} />
+                  {dishes.length > 0 && <DishShelf dishes={dishes} busy={busy} onAdd={send} />}
                   {previews.map((p) => (
                     <PreviewCard
                       key={p.id}
@@ -402,7 +423,7 @@ export function GenieChat({ user }: { user: PublicUser }) {
         </form>
       </section>
 
-      <SidePanel user={user} cart={cart} order={order} celebrate={celebrate} flash={flash} />
+      <SidePanel user={user} cart={cart} order={order} celebrate={celebrate} flash={flash} busy={busy} onSay={send} />
 
       {/* Mobile: the same panel as a bottom sheet. Clicking the backdrop closes it. */}
       <dialog
@@ -414,7 +435,7 @@ export function GenieChat({ user }: { user: PublicUser }) {
         }}
       >
         <button className="sheet-close" aria-label="Close" onClick={() => sheet.current?.close()} />
-        <SidePanel user={user} cart={cart} order={order} celebrate={celebrate} flash={flash} />
+        <SidePanel user={user} cart={cart} order={order} celebrate={celebrate} flash={flash} busy={busy} onSay={send} />
       </dialog>
 
       <p className="sr-only" aria-live="assertive">

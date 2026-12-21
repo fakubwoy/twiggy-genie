@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { CartView, OrderView } from "@/domain/views";
 import type { PublicUser } from "@/lib/current-user";
 import { Chai, DeliveredBag, DishArt, Handi, Plate, Scooter, SpiceBurst } from "../food-art";
+import { Glyph } from "../icons";
 
 const DIET: Record<string, string> = { veg: "Vegetarian", eggetarian: "Eggetarian", jain: "Jain", nonveg: "Non-veg" };
 const STAGES = ["PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY", "DELIVERED"] as const;
@@ -26,7 +27,7 @@ function Roll({ value }: { value: string | number }) {
   );
 }
 
-export function CartPanel({ cart }: { cart: CartView | null }) {
+export function CartPanel({ cart, busy, onSay }: { cart: CartView | null; busy: boolean; onSay: (message: string) => void }) {
   const empty = !cart || cart.items.length === 0;
   return (
     <section className="panel" aria-label="Cart">
@@ -68,6 +69,10 @@ export function CartPanel({ cart }: { cart: CartView | null }) {
               Rs <Roll value={cart.total} />
             </span>
           </div>
+          {/* The next step is always one click away; Genie still shows the bill and waits for a yes. */}
+          <button className="button checkout" disabled={busy} onClick={() => onSay("Checkout")}>
+            Checkout
+          </button>
         </>
       )}
     </section>
@@ -75,8 +80,22 @@ export function CartPanel({ cart }: { cart: CartView | null }) {
 }
 
 /** Latest order with a five-step tracker. `celebrate` plays the order-placed moment once. */
-export function OrderPanel({ order, celebrate }: { order: OrderView; celebrate: boolean }) {
+export function OrderPanel({
+  order,
+  celebrate,
+  busy,
+  onSay,
+}: {
+  order: OrderView;
+  celebrate: boolean;
+  busy: boolean;
+  onSay: (message: string) => void;
+}) {
   const cancelled = order.status === "CANCELLED";
+  const arriving =
+    order.estimated_delivery_at && order.status !== "DELIVERED"
+      ? new Date(order.estimated_delivery_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
+      : null;
   const reached = STAGES.indexOf(order.status as (typeof STAGES)[number]);
   return (
     <section className="panel order-card" aria-label="Latest order">
@@ -122,7 +141,30 @@ export function OrderPanel({ order, celebrate }: { order: OrderView; celebrate: 
           </span>
         </p>
       )}
-      {!celebrate && <p className="hint">{order.restaurant.name}</p>}
+      <ul className="order-lines">
+        {order.items.map((l) => (
+          <li key={l.dish_id}>
+            <DishArt name={l.name} size={22} />
+            <span>
+              {l.quantity} × {l.name}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="hint order-meta">
+        <span>{order.restaurant.name}</span>
+        {arriving && (
+          <span className="arriving">
+            <Glyph name="clock" size={14} /> around {arriving}
+          </span>
+        )}
+      </p>
+      {order.can_cancel && (
+        // Cancelling goes through Genie like everything else, so the chat shows what happened.
+        <button className="link-button cancel-order" disabled={busy} onClick={() => onSay("Cancel my order")}>
+          Cancel this order
+        </button>
+      )}
     </section>
   );
 }
@@ -144,13 +186,21 @@ export function RulesPanel({ user, flash }: { user: PublicUser; flash: RuleFlash
       <h2>Genie always respects</h2>
       <ul className="rules">
         <li key={key("diet")} className={cls("diet")}>
+          <Glyph name="leaf" />
           {DIET[user.diet]} diet
         </li>
         <li key={key("allergen")} className={cls("allergen")}>
+          <Glyph name="shield" />
           {user.allergens.length ? `No ${user.allergens.join(", ").replaceAll("_", " ")}` : "No allergies set"}
         </li>
-        <li>{user.default_budget ? `Budget Rs ${user.default_budget}` : "No default budget"}</li>
-        <li>Delivers to {user.city}</li>
+        <li>
+          <Glyph name="rupee" />
+          {user.default_budget ? `Budget Rs ${user.default_budget}` : "No default budget"}
+        </li>
+        <li>
+          <Glyph name="pin" />
+          Delivers to {user.city}
+        </li>
       </ul>
       <p className="hint">
         Enforced by the app, not just the AI. <Link href="/profile">Edit</Link>
@@ -166,11 +216,13 @@ export function SidePanel(props: {
   order: OrderView | null;
   celebrate: boolean;
   flash: RuleFlash;
+  busy: boolean;
+  onSay: (message: string) => void;
 }) {
   return (
     <aside className="side">
-      {props.order && <OrderPanel order={props.order} celebrate={props.celebrate} />}
-      <CartPanel cart={props.cart} />
+      {props.order && <OrderPanel order={props.order} celebrate={props.celebrate} busy={props.busy} onSay={props.onSay} />}
+      <CartPanel cart={props.cart} busy={props.busy} onSay={props.onSay} />
       <RulesPanel user={props.user} flash={props.flash} />
     </aside>
   );

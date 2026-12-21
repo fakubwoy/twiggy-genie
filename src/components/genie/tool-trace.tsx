@@ -1,7 +1,7 @@
 import type { TranscriptItem } from "@/agent/transcript";
 import { DishArt } from "../food-art";
 import type { CartView, OrderPreview, OrderView, SearchResult } from "@/domain/views";
-import { ChevronIcon } from "../icons";
+import { ChevronIcon, Glyph, type GlyphName } from "../icons";
 
 export type ToolItem = Extract<TranscriptItem, { kind: "tool" }>;
 export type PreviewStatus = "waiting" | "placed" | "replaced";
@@ -15,6 +15,17 @@ const LABELS: Record<string, string> = {
   place_order: "Placed the order",
   track_order: "Checked the order status",
   cancel_order: "Cancelled the order",
+};
+
+const GLYPH: Record<string, GlyphName> = {
+  search_restaurants: "search",
+  get_menu: "menu",
+  add_to_cart: "bag",
+  view_cart: "bag",
+  preview_order: "receipt",
+  place_order: "check",
+  track_order: "pin",
+  cancel_order: "cross",
 };
 
 /** One-line summary of a tool result, so the trace reads without opening it. */
@@ -57,7 +68,13 @@ function Step({ item, waiting }: { item: ToolItem; waiting: boolean }) {
       <summary>
         {/* key={state} remounts the disc so its entrance plays each time the state changes. */}
         <span key={state} className={`disc ${state}`} aria-hidden>
-          {state === "running" ? <span className="arc" /> : state === "ok" ? "✓" : state === "refused" ? "⛨" : null}
+          {state === "running" ? (
+            <span className="arc" />
+          ) : state === "ok" ? (
+            <Glyph name={GLYPH[item.name] ?? "check"} size={12} />
+          ) : state === "refused" ? (
+            <Glyph name="shield" size={13} />
+          ) : null}
         </span>
         <span className={`step-label ${state === "running" ? "shimmer" : ""}`}>{LABELS[item.name] ?? item.name}</span>
         <span key={`s-${state}`} className="step-summary">

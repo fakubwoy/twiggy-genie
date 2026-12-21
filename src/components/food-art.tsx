@@ -217,6 +217,143 @@ export function CurryLeaf(p: ArtProps) {
   );
 }
 
+const BOWL = "M10 33h44c0 12-10 19-22 19S10 45 10 33z";
+
+export function Noodles({ steam = true, ...p }: ArtProps & { steam?: boolean }) {
+  return (
+    <Art {...p}>
+      {steam && <Steam x={22} y={21} />}
+      <S d={ellipse(32, 31, 21, 7)} fill={INK.turmeric} />
+      <L d="M15 30c3-3 5 3 8 0s5 3 8 0 5 3 8 0 5 3 8 0" w={1.4} />
+      <L d="M20 34c3-2 5 2 8 0s5 2 8 0 5 2 8 0" w={1.2} />
+      <S d={leafPath(22, 28, -30, 0.55)} fill={INK.leaf} w={1.3} />
+      <L d="M47 6 35 30M54 9 40 31" color={INK.choc} w={2.4} />
+      <S d={BOWL} fill={INK.chilli} />
+      <L d="M40 37l5 5M38 41l5 5" w={1.1} />
+    </Art>
+  );
+}
+
+export function Salad(p: ArtProps) {
+  return (
+    <Art {...p}>
+      <g className="art-sway">
+        <S d={leafPath(19, 32, -75, 1.15)} fill={INK.leaf} w={1.5} />
+        <S d={leafPath(31, 32, -98, 1.35)} fill={INK.leafDark} w={1.5} />
+        <S d={leafPath(42, 33, -55, 1.15)} fill={INK.leaf} w={1.5} />
+      </g>
+      <S d={circle(26, 29, 5)} fill={INK.chilli} w={1.6} />
+      <S d="M36 25h7v6.5h-7z" fill={INK.rice} w={1.4} />
+      <S d={BOWL} fill="#efe6d2" />
+      <L d="M16 40l2 2 2-2 2 2 2-2 2 2 2-2 2 2 2-2 2 2 2-2 2 2 2-2 2 2 2-2 2 2" color={INK.green} w={1.5} />
+    </Art>
+  );
+}
+
+export function Fish(p: ArtProps) {
+  return (
+    <Art {...p}>
+      <S d={ellipse(32, 44, 27, 9)} fill="#efe6d2" />
+      <S d="M9 36c8-12 26-13 36-3l9-7v20l-9-7c-10 10-28 9-36-3z" fill={INK.copper} />
+      <L d="M17 34h.01" w={3.2} />
+      <L d="M24 28c3 4 3 11 0 15" />
+      <L d="M31 32l3 3.5-3 3.5M38 33l2.5 2.5-2.5 2.5" w={1.2} />
+      <S d={circle(49, 50, 4.5)} fill={INK.turmeric} w={1.6} />
+      <S d={leafPath(13, 51, -12, 0.7)} fill={INK.leaf} w={1.4} />
+    </Art>
+  );
+}
+
+export function Thali(p: ArtProps) {
+  return (
+    <Art {...p}>
+      <S d={circle(32, 33, 25)} fill="#efe6d2" />
+      <L d={circle(32, 33, 21.5)} w={0.9} />
+      <S d={circle(21, 25, 7)} fill={INK.chilli} w={1.7} />
+      <S d={circle(37, 20, 7)} fill={INK.turmeric} w={1.7} />
+      <S d={circle(46, 34, 7)} fill={INK.leaf} w={1.7} />
+      <S d="M15 42c2-8 20-8 22 0 0 5-22 5-22 0z" fill={INK.rice} w={1.7} />
+      <L d="M21 41l2-.8M26 39.5l2 .3M31 41l1.5-.9" color={INK.turmeric} w={2} />
+      <S d="M36 47c1-4 9-5 12-1-2 5-9 6-12 1z" fill="#f3d58f" w={1.5} />
+    </Art>
+  );
+}
+
+/** A stuffed bun: vada pav, pav bhaji, dabeli. */
+export function Pav(p: ArtProps) {
+  return (
+    <Art {...p}>
+      <S d="M13 44h38c0 6-4 9-8 9H21c-4 0-8-3-8-9z" fill={INK.copper} />
+      <S d="M11 37h42v7H11z" fill={INK.turmeric} w={1.8} />
+      <L d="M11 36l4-3 4 3 4-3 4 3 4-3 4 3 4-3 4 3 4-3 4 3 3-2" color={INK.leafDark} w={2} />
+      <S d="M12 33c0-15 40-15 40 0z" fill={INK.copper} />
+      <L d="M24 24l1.5-1M32 21l1.5.5M40 24l1.5-1M28 28l1.5-.5M37 28l1.5.5" color="var(--art-paper)" w={1.8} />
+    </Art>
+  );
+}
+
+/** A flatbread with a knob of butter: paratha, bhature, kathi roll. */
+export function Flatbread(p: ArtProps) {
+  return (
+    <Art {...p}>
+      <S d={ellipse(32, 38, 26, 16)} fill="#f3d58f" />
+      <L d="M14 36c8 6 28 6 36 0" w={1} />
+      <L d="M20 32h.01M27 45h.01M40 30h.01M45 42h.01M24 38h.01" color={INK.copper} w={3.4} />
+      <S d="M30 31l8-2 3 6-8 2z" fill={INK.turmeric} w={1.5} />
+      <S d={leafPath(46, 24, -40, 0.7)} fill={INK.leaf} w={1.4} />
+    </Art>
+  );
+}
+
+export function Brownie(p: ArtProps) {
+  return (
+    <Art {...p}>
+      <S d={ellipse(32, 46, 26, 9)} fill="#efe6d2" />
+      <S d="M14 27l18 8v15l-18-8z" fill={INK.choc} />
+      <S d="M50 27l-18 8v15l18-8z" fill={INK.choc} />
+      <S d="M14 27l18-8 18 8-18 8z" fill={INK.copper} />
+      <L className="art-shine" d="M22 26.5l8-3.5" color="var(--art-paper)" w={1.8} />
+      <L d="M38 24c-1 3 3 3 2 6" color={INK.rice} w={2} />
+    </Art>
+  );
+}
+
+export function Egg(p: ArtProps) {
+  return (
+    <Art {...p}>
+      <S d="M32 11c10 0 16 15 16 25a16 16 0 0 1-32 0c0-10 6-25 16-25z" fill={INK.rice} />
+      <L className="art-shine" d="M23 31c0-6 2-10 5-13" color="var(--art-paper)" w={2.2} />
+      <L d="M38 42l4 4M36 47l3 3" w={1.1} />
+    </Art>
+  );
+}
+
+export function Drumstick(p: ArtProps) {
+  return (
+    <Art {...p}>
+      <S d="M25 35l5 5-11 11-5-5z" fill={INK.rice} w={1.8} />
+      <S d="M39 10c10 0 16 8 14 17s-12 15-21 12c-6-2-9-9-8-15 1-8 8-14 15-14z" fill={INK.copper} />
+      <L d="M44 20l4 4M41 25l5 5" w={1.1} />
+      <S d={circle(12, 48, 3.8)} fill={INK.rice} w={1.8} />
+      <S d={circle(16, 53, 3.8)} fill={INK.rice} w={1.8} />
+    </Art>
+  );
+}
+
+/** A seedling: Jain food uses nothing that grows under the ground. */
+export function Sprout(p: ArtProps) {
+  return (
+    <Art {...p}>
+      <g className="art-sway">
+        <L d="M32 50V29" color={INK.leafDark} w={2.2} />
+        <S d={leafPath(32, 34, -150, 1.25)} fill={INK.leaf} w={1.6} />
+        <S d={leafPath(32, 30, -35, 1.35)} fill={INK.leaf} w={1.6} />
+      </g>
+      <S d="M16 54c4-8 28-8 32 0z" fill={INK.copper} />
+    </Art>
+  );
+}
+
 /** An empty plate with a leaf on it, for the empty cart. */
 export function Plate(p: ArtProps) {
   return (
@@ -277,16 +414,22 @@ export function DeliveredBag(p: ArtProps) {
   );
 }
 
-/** A dish illustration picked by keywords in the dish name, for cart and preview lines. */
+/** A dish illustration picked by keywords in the dish name, for dish cards, cart and preview lines. */
 export function DishArt({ name, size = 28 }: { name: string; size?: number }) {
   const n = name.toLowerCase();
   const props = { size, className: "dish-art" };
+  if (/noodle|manchurian|kung pao|chowmein/.test(n)) return <Noodles steam={false} {...props} />;
+  if (/salad|sprout|bowl|custard/.test(n)) return <Salad {...props} />;
+  if (/fish|prawn|crab|seafood/.test(n)) return <Fish {...props} />;
+  if (/thali|upma/.test(n)) return <Thali {...props} />;
+  if (/pav|dabeli|burger|sandwich/.test(n)) return <Pav {...props} />;
+  if (/paratha|bhature|roti|naan|kulcha|roll|chikki/.test(n)) return <Flatbread {...props} />;
+  if (/brownie|cake|chocolate/.test(n)) return <Brownie {...props} />;
   if (/biryani|pulao|rice|khichdi/.test(n)) return <Handi steam={false} {...props} />;
   if (/dosa|uttapam|idli|vada|appam/.test(n)) return <Dosa {...props} />;
   if (/chai|tea|coffee|lassi|shake|juice|soda|drink/.test(n)) return <Chai steam={false} {...props} />;
-  if (/samosa|pakora|puri|chaat|bhel|tikki|kachori|roll|momo/.test(n)) return <Samosa {...props} />;
-  if (/jamun|rasmalai|kheer|halwa|kulfi|brownie|cake|ice cream|dessert|sweet|payasam|jalebi/.test(n))
-    return <Jamun {...props} />;
+  if (/samosa|pakora|puri|chaat|bhel|tikki|kachori|momo/.test(n)) return <Samosa {...props} />;
+  if (/jamun|rasmalai|kheer|halwa|kulfi|ice cream|dessert|sweet|payasam|jalebi/.test(n)) return <Jamun {...props} />;
   return <Curry steam={false} {...props} />;
 }
 
