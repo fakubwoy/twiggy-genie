@@ -2886,3 +2886,102 @@ textarea:focus {
 .pick-tag svg {
   color: var(--spice);
 }
+
+/* ============================================================
+   Print language, refined. The diagonal colour slabs behind big
+   boxes read as heavy, so large surfaces are now flat: an ink line
+   and a faint soft shadow. Only things you press keep an edge, and
+   it is a thin one straight underneath (like a key), which sinks
+   when clicked.
+   ============================================================ */
+.card,
+.panel,
+.chat,
+.demo,
+.preview-card,
+.dish-card,
+.dish-card.pick,
+.order-card,
+.composer,
+.craving-box,
+.house-rules,
+.msg-user {
+  box-shadow: 0 1px 0 rgba(28, 33, 23, 0.04), 0 10px 24px -18px rgba(28, 33, 23, 0.35);
+}
+.preview-card {
+  box-shadow:
+    inset 0 5px 0 var(--spice),
+    0 10px 24px -18px rgba(28, 33, 23, 0.35);
+}
+.courses ol {
+  filter: drop-shadow(0 8px 10px rgba(28, 33, 23, 0.08));
+}
+.dish-card.pick {
+  border-color: var(--spice);
+}
+@media (hover: hover) and (pointer: fine) {
+  .dish-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 14px 22px -14px rgba(28, 33, 23, 0.4);
+  }
+}
+.composer:focus-within,
+.craving-box:focus-within {
+  transform: none;
+  box-shadow: 0 0 0 3px var(--spice-soft), 0 10px 24px -18px rgba(28, 33, 23, 0.35);
+}
+input:not([type="radio"]):not([type="checkbox"]):focus,
+select:focus,
+textarea:focus {
+  box-shadow: 0 0 0 3px var(--spice-soft);
+}
+.composer textarea:focus,
+.craving-box input:not([type="radio"]):not([type="checkbox"]):focus {
+  box-shadow: none;
+}
+.choice:has(input:checked),
+.chip:has(input:checked) {
+  transform: none;
+  box-shadow: none;
+}
+.choice:has(input:checked) {
+  box-shadow: 0 0 0 1.5px var(--accent-text);
+  border-color: var(--accent-text);
+}
+
+/* Pressable things: a 2px edge straight below. Hover raises it a touch, a click sinks it. */
+.button,
+.add-button,
+.chip-button,
+.cart-pill,
+.send,
+.nav .me,
+.brand-badge,
+.genie-badge {
+  box-shadow: 0 2px 0 var(--line);
+}
+@media (hover: hover) and (pointer: fine) {
+  .button:hover:not(:disabled),
+  .chip-button:hover,
+  .cart-pill:hover,
+  .add-button:hover:not(:disabled),
+  .send:hover:not(:disabled),
+  .nav .me:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 3px 0 var(--line);
+  }
+}
+.button:active:not(:disabled),
+.chip-button:active,
+.cart-pill:active,
+.add-button:active:not(:disabled),
+.send:active:not(:disabled),
+.nav .me:active {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 var(--line);
+}
+.button:disabled,
+.send:disabled,
+.add-button:disabled {
+  box-shadow: none;
+}
