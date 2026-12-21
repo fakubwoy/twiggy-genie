@@ -5,6 +5,7 @@ import {
   doublePrecision,
   index,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
   primaryKey,
@@ -190,6 +191,23 @@ export const orderItems = pgTable(
     quantity: integer("quantity").notNull(),
   },
   (t) => [primaryKey({ columns: [t.orderId, t.dishId] })],
+);
+
+// Genie chat history, one row per message in the LLM's chat format (user,
+// assistant with optional tool calls, tool result). Stored on the server so a
+// browser can never inject fake tool results into the agent's context.
+export const chatMessages = pgTable(
+  "chat_messages",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    conversationId: uuid("conversation_id").notNull(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    message: jsonb("message").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("chat_messages_conversation_idx").on(t.userId, t.conversationId, t.id)],
 );
 
 export type User = typeof users.$inferSelect;
