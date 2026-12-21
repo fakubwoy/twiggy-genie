@@ -77,10 +77,12 @@ const BUDGET = /\b(?:under|below|within|less than|max(?:imum)?|up ?to|budget(?: 
  * The most recent budget the user stated in this conversation, or null. A
  * stated budget is a hard limit on the order total including delivery: the
  * evals showed the model treating "under 300" as the dish price and landing at
- * Rs 302 once the Rs 30 delivery fee was added.
+ * Rs 302 once the Rs 30 delivery fee was added. A budget belongs to one order:
+ * once an order is placed, "under 400" from before it no longer applies.
  */
 export function statedBudget(history: ChatMessage[]): number | null {
-  for (let i = history.length - 1; i >= 0; i--) {
+  const lastOrder = successfulResults(history, "place_order").at(-1) ?? -1;
+  for (let i = history.length - 1; i > lastOrder; i--) {
     const m = history[i];
     if (m.role !== "user") continue;
     const matches = [...m.content.matchAll(BUDGET)];

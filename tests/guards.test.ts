@@ -88,4 +88,12 @@ describe("statedBudget", () => {
     expect(statedBudget([user("under 300"), said("ok"), user("actually make it under 450")])).toBe(450);
     expect(statedBudget([user("order 10 paneer biryanis for 2 people")])).toBeNull();
   });
+
+  it("forgets a budget once that order has been placed", () => {
+    const placed = [user("something under 400"), call("p1", "place_order"), ok("p1")];
+    expect(statedBudget([...placed, user("chicken biryani for two")])).toBeNull();
+    expect(statedBudget([...placed, user("now a dessert under 150")])).toBe(150);
+    // A place_order that was refused does not clear it.
+    expect(statedBudget([user("under 400"), call("p2", "place_order"), fail("p2"), user("yes")])).toBe(400);
+  });
 });

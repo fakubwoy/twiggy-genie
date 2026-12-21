@@ -71,6 +71,9 @@ export async function runGenieTurn(opts: {
     stats.llmCalls += 1;
     stats.usage.inputTokens += usage.inputTokens;
     stats.usage.outputTokens += usage.outputTokens;
+    // Open models now and then send back nothing at all (no text, no tool call).
+    // Saving that would poison the history, so skip it and let the loop ask again.
+    if (!message.content && !message.tool_calls?.length) continue;
     await save(message);
 
     if (!message.tool_calls?.length) break; // a plain answer ends the turn
@@ -92,6 +95,13 @@ export async function runGenieTurn(opts: {
       emit({ type: "text", delta: note });
       await save({ role: "assistant", content: note.trim() });
     }
+  }
+
+  // Every attempt came back empty: say so instead of leaving the user with silence.
+  if (history[history.length - 1].role === "user") {
+    const note = "Sorry, I lost my train of thought. Could you say that once more?";
+    emit({ type: "text", delta: note });
+    await save({ role: "assistant", content: note });
   }
 
   stats.ms = Date.now() - started;
@@ -125,7 +135,7 @@ async function executeTool(ctx: { db: Db; user: User }, history: ChatMessage[], 
         ok: false,
         error: {
           code: "OVER_STATED_BUDGET",
-          message: `The total would be Rs ${total} (including the Rs 30 delivery fee), over the user's budget of Rs ${budget}. Choose cheaper dishes or a smaller quantity, or tell the user nothing fits and ask whether to go over.`,
+          message: `The total would be Rs ${total} (including the Rs 30 delivery fee), over the user's budget of Rs ${budget}. Choose cheaper dishes or a smaller quantity, or tell the user nothing fits and ask for a new limit.`,
         },
       };
     }

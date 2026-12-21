@@ -47,7 +47,7 @@ const PROVIDERS = {
 } as const;
 
 export function llmConfig(env: NodeJS.ProcessEnv = process.env): LlmConfig {
-  const provider = (env.GENIE_PROVIDER ?? "gemini") as LlmConfig["provider"];
+  const provider = (env.GENIE_PROVIDER ?? "groq") as LlmConfig["provider"];
   const p = PROVIDERS[provider];
   if (!p) throw new Error(`GENIE_PROVIDER must be one of: ${Object.keys(PROVIDERS).join(", ")}`);
   const apiKey = env[p.keyVar];
