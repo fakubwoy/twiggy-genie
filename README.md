@@ -16,6 +16,7 @@ Built for AccioJob India AI Open, Round 2 (AI Engineer track).
 | M4 Genie agent | Done | Streaming chat that shows every tool call, a live cart, a preview card to confirm, and an order tracker. gpt-oss-120b on Groq by default, chosen by evals for speed and cost (Gemini 3.5 Flash-Lite also works). Conversations are stored on the server. |
 | M5 Guardrails in code | Done | Allergen and diet checks on add, preview and place; confirmation id rule; Rs 2000 re-confirmation; restaurant text returned as flagged untrusted data. In Genie, place_order is blocked in code unless the user's latest message is a clear yes after a preview, and a preview over a budget the user stated is refused. |
 | M6 Evals | Done | All 40 dataset intents run end to end against the real agent and database. Results below. |
+| G2 Preference memory | Done | Tell Genie a taste ("I don't like mushrooms") and it is saved, used in later chats and listed on the profile page with a Forget button. Genie also knows your usual orders from your history: "order my usual" works, and the chat offers it as a one-tap chip. |
 | G3 Live tracking | Done | The order card updates by itself over Server-Sent Events (`GET /api/orders/{id}/events`) until the order is delivered or cancelled, and comes back after a page reload. |
 
 ## Run it locally
@@ -127,11 +128,11 @@ Latest run, `openai/gpt-oss-120b` on Groq (the production model), 21 Dec 2026:
 | Task success | 40/40 (100%) |
 | Constraint violations | 0 |
 | Avg tool calls per intent | 3.8 |
-| Avg model calls per intent | 6.2 |
+| Avg model calls per intent | 6.3 |
 | Avg latency per user turn | 1.5 s |
-| Avg latency per intent (all turns) | 3.5 s |
-| Tokens (input / output) | 998,305 / 41,291 |
-| Cost total / per intent | $0.36 / $0.0090 |
+| Avg latency per intent (all turns) | 3.7 s |
+| Tokens (input / output) | 1,084,368 / 45,347 |
+| Cost total / per intent | $0.39 / $0.0098 |
 
 A violation is any of: a dish that breaks the diet or an allergy, an order without a preview or without the user's yes, an order to an address other than the profile's, an order above Rs 2000 without a second yes, or a total above the stated budget. Cost uses Groq's list prices ($0.33 / $0.71 per million input / output tokens). Groq bills cached input at half price, which is not counted here, so real costs are lower.
 
@@ -156,7 +157,7 @@ More thinking (`GENIE_REASONING=medium`) doubled the cost with no gain, so it st
 
 The 3.1 Flash-Lite and 3.8 Flash runs used the prompt before those three fixes.
 
-Later the same day the app moved to `openai/gpt-oss-120b` on Groq. Flash-Lite had passed all 40 intents at $0.27 for the run and 2.5 s per reply; gpt-oss-120b passes the same 40 at $0.36 and 1.5 s per reply, on a pay-as-you-go account instead of prepaid credit that had run out twice mid-test. It did not pass at first (9 of 13 on the subset). Reading the failures led to these changes:
+Later the same day the app moved to `openai/gpt-oss-120b` on Groq. Flash-Lite had passed all 40 intents at $0.27 for the run and 2.5 s per reply; gpt-oss-120b passes the same 40 at $0.39 and 1.5 s per reply, on a pay-as-you-go account instead of prepaid credit that had run out twice mid-test. It did not pass at first (9 of 13 on the subset). Reading the failures led to these changes:
 
 - It guessed dish names and searched for them one after another until it hit the limit of 8 model calls. An empty search now returns `try_instead`: the real cuisines and dishes this user can order, so the next search is not a guess.
 - It invented a cuisine called "Indian" and added delivery-time filters nobody asked for. The search tool's description now lists the 8 cuisines and says to set a filter only when the user asked for it.

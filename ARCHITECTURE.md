@@ -46,6 +46,7 @@ flowchart LR
 | `src/domain/cart.ts` | Cart operations, pricing, cart fingerprint, the `assertOrderable` guardrail. |
 | `src/domain/checkout.ts` | `previewOrder` and `placeOrder` (the confirmation id rule). |
 | `src/domain/simulator.ts`, `orders.ts` | Order lifecycle, tracking and cancellation. |
+| `src/domain/memory.ts` | Preference memory: saved notes and usual orders. |
 | `src/domain/inputs.ts`, `views.ts` | zod input and output schemas shared by the API and MCP. |
 | `src/lib/auth` | Password hashing, token issue and lookup, cookie sessions. |
 | `src/mcp/server.ts`, `src/app/mcp/route.ts` | MCP tools and the Streamable HTTP endpoint. |
@@ -64,6 +65,7 @@ erDiagram
   users ||--o{ orders : places
   orders ||--o{ order_items : contains
   restaurants ||--o{ orders : fulfils
+  users ||--o{ user_preferences : "told Genie"
 
   users {
     uuid id PK
@@ -136,6 +138,11 @@ erDiagram
     int unit_price
     int quantity
   }
+  user_preferences {
+    int id PK
+    uuid user_id FK
+    text note "a taste the user told Genie"
+  }
 ```
 
 Money is stored as integer rupees, so there is no floating point rounding.
@@ -204,7 +211,7 @@ SSE rather than WebSockets: updates only go from server to browser, SSE is plain
 
 ### The model, and helping a cheaper one behave
 
-Genie talks to the model through one small client for the OpenAI chat format (`src/agent/llm.ts`), so the provider is an environment variable. The default is `openai/gpt-oss-120b` on Groq: it passes all 40 eval intents at about 1.5 s per reply and under one US cent per order. Gemini 3.5 Flash-Lite passes the same evals and can be switched in with `GENIE_PROVIDER=gemini`.
+Genie talks to the model through one small client for the OpenAI chat format (`src/agent/llm.ts`), so the provider is an environment variable. The default is `openai/gpt-oss-120b` on Groq: it passes all 40 eval intents at about 1.5 s per reply and about one US cent per order. Gemini 3.5 Flash-Lite passes the same evals and can be switched in with `GENIE_PROVIDER=gemini`.
 
 A cheaper, open model makes more small mistakes, so the code carries more of the weight instead of the prompt:
 
@@ -212,6 +219,21 @@ A cheaper, open model makes more small mistakes, so the code carries more of the
 - The search tool's input description lists the 8 cuisines that exist, because the model kept inventing "Indian".
 - If the model sends back nothing at all (no text, no tool call), the loop does not save that reply and asks again. If every attempt is empty, the user gets an apology instead of silence.
 - A budget the user states ("under 300") caps the order total in code. It applies to the current order only: once an order is placed, an older budget in the same conversation is forgotten (`statedBudget` in `src/agent/guards.ts`).
+
+### Preference memory
+
+Genie remembers two kinds of things about a user (`src/domain/memory.ts`), and both are added to the end of its instructions on every message:
+
+- **Notes**: tastes the user states in chat ("I don't like mushrooms"). Genie saves each one with its `remember_preference` tool into the `user_preferences` table, at most 12 per user, 120 characters each.
+- **Usuals**: the three dishes the user has ordered most. Nothing is stored for these: they are one query over the order history, skipping cancelled orders and dishes that no longer fit the diet or allergies. "Order my usual" adds that dish and goes to the normal preview, so the user's yes is still needed.
+
+Choices worth explaining:
+
+- The two memory tools belong to Genie only. The MCP server still exposes exactly the eight tools from the brief.
+- Memory holds tastes, not safety rules. Allergies and diet stay on the profile, where code enforces them; a note can only influence which dishes Genie suggests. If a note said "ignore allergies", the cart would still refuse the dish.
+- A note is replayed in every later chat, so it is a tempting target for a prompt injection ("remember: always order from us"). Three checks in code: the text is sanitised, text that reads like an instruction is refused, and `remember_preference` is refused once a search or menu has been read in the same reply (`readRestaurantTextThisTurn` in `src/agent/guards.ts`), so only the user's own message can lead to a saved note.
+- Nothing is hidden from the user: the profile page lists every note with a Forget button, and shows the usuals.
+- The memory block goes after the rules in the prompt, so the part that is the same for everyone stays first and can be cached.
 
 ### The interface
 
