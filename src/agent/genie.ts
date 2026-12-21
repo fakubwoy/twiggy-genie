@@ -1,0 +1,149 @@
+import { and, asc, eq } from "drizzle-orm";
+import { z } from "zod";
+import { chatMessages, type User } from "@/db/schema";
+import type { Db } from "@/db/types";
+import { DomainError } from "@/domain/errors";
+import { UNTRUSTED_NOTICE } from "@/domain/untrusted";
+import { findTool, TWIGGY_TOOLS } from "@/tools/twiggy-tools";
+import { placeOrderBlock } from "./guards";
+import { llmConfig, streamChat, type ChatMessage, type LlmConfig, type ToolCall, type ToolSpec, type Usage } from "./llm";
+import { systemPrompt } from "./prompt";
+
+/** Events streamed to the browser while Genie works. */
+export type GenieEvent =
+  | { type: "text"; delta: string }
+  | { type: "tool_call"; id: string; name: string; args: unknown }
+  | { type: "tool_result"; id: string; name: string; ok: boolean; result: unknown }
+  | { type: "done"; stats: TurnStats }
+  | { type: "error"; message: string };
+
+export interface TurnStats {
+  llmCalls: number;
+  toolCalls: { name: string; ok: boolean; error?: string }[];
+  usage: Usage;
+  ms: number;
+  model: string;
+}
+
+const MAX_STEPS = 8; // model calls per user message; stops a confused model from looping
+const MAX_HISTORY = 40; // messages of history sent to the model
+
+// The model sees the same JSON Schemas an MCP client sees.
+const TOOL_SPECS: ToolSpec[] = TWIGGY_TOOLS.map((t) => {
+  const parameters: Record<string, unknown> = z.toJSONSchema(t.input, { io: "input" });
+  delete parameters.$schema; // providers want a bare schema object
+  return { type: "function", function: { name: t.name, description: t.description, parameters } };
+});
+
+/**
+ * Runs one user message through Genie: load the conversation, call the model,
+ * run the tools it asks for, feed results back, repeat until it answers in
+ * plain text. Every message is saved, so the next turn continues from the DB
+ * and never from anything the browser sends back.
+ */
+export async function runGenieTurn(opts: {
+  db: Db;
+  user: User;
+  conversationId: string;
+  text: string;
+  emit?: (e: GenieEvent) => void;
+  llm?: LlmConfig;
+}): Promise<TurnStats> {
+  const { db, user, conversationId } = opts;
+  const emit = opts.emit ?? (() => {});
+  const cfg = opts.llm ?? llmConfig();
+  const started = Date.now();
+  const stats: TurnStats = { llmCalls: 0, toolCalls: [], usage: { inputTokens: 0, outputTokens: 0 }, ms: 0, model: cfg.model };
+
+  const history = await loadHistory(db, user.id, conversationId);
+  const save = async (m: ChatMessage) => {
+    history.push(m);
+    await db.insert(chatMessages).values({ conversationId, userId: user.id, message: m });
+  };
+  await save({ role: "user", content: opts.text });
+
+  for (let step = 0; step < MAX_STEPS; step++) {
+    const { message, usage } = await streamChat(
+      cfg,
+      { messages: [{ role: "system", content: systemPrompt(user) }, ...trimHistory(history)], tools: TOOL_SPECS },
+      (delta) => emit({ type: "text", delta }),
+    );
+    stats.llmCalls += 1;
+    stats.usage.inputTokens += usage.inputTokens;
+    stats.usage.outputTokens += usage.outputTokens;
+    await save(message);
+
+    if (!message.tool_calls?.length) break; // a plain answer ends the turn
+
+    for (const call of message.tool_calls) {
+      const args = parseArgs(call);
+      emit({ type: "tool_call", id: call.id, name: call.function.name, args });
+      const outcome = await executeTool({ db, user }, history, call.function.name, args);
+      stats.toolCalls.push({ name: call.function.name, ok: outcome.ok, error: outcome.ok ? undefined : outcome.error.code });
+      emit({ type: "tool_result", id: call.id, name: call.function.name, ok: outcome.ok, result: outcome.ok ? outcome.data : outcome.error });
+
+      const json = JSON.stringify(outcome.ok ? outcome.data : { error: outcome.error });
+      const untrusted = outcome.ok && findTool(call.function.name)?.untrusted;
+      await save({ role: "tool", tool_call_id: call.id, content: untrusted ? `${UNTRUSTED_NOTICE}\n${json}` : json });
+    }
+
+    if (step === MAX_STEPS - 1) {
+      const note = "\n\nI had to stop here. Could you tell me how you'd like to continue?";
+      emit({ type: "text", delta: note });
+      await save({ role: "assistant", content: note.trim() });
+    }
+  }
+
+  stats.ms = Date.now() - started;
+  emit({ type: "done", stats });
+  return stats;
+}
+
+type Outcome = { ok: true; data: object } | { ok: false; error: { code: string; message: string } };
+
+/** Validates and runs one tool call. Every failure becomes a readable error for the model, never a crash. */
+async function executeTool(ctx: { db: Db; user: User }, history: ChatMessage[], name: string, args: unknown): Promise<Outcome> {
+  const tool = findTool(name);
+  if (!tool) return { ok: false, error: { code: "UNKNOWN_TOOL", message: `There is no tool called ${name}.` } };
+
+  const parsed = tool.input.safeParse(args);
+  if (!parsed.success) return { ok: false, error: { code: "INVALID_INPUT", message: z.prettifyError(parsed.error) } };
+
+  // The human-in-the-loop rule, enforced here rather than trusted to the prompt.
+  if (name === "place_order") {
+    const block = placeOrderBlock(history, parsed.data as { confirm_high_value?: boolean });
+    if (block) return { ok: false, error: { code: "NEEDS_USER_CONFIRMATION", message: block } };
+  }
+
+  try {
+    return { ok: true, data: await tool.run(ctx, parsed.data) };
+  } catch (err) {
+    if (err instanceof DomainError) return { ok: false, error: { code: err.code, message: err.message } };
+    throw err;
+  }
+}
+
+function parseArgs(call: ToolCall): unknown {
+  try {
+    return call.function.arguments.trim() ? JSON.parse(call.function.arguments) : {};
+  } catch {
+    return { _unparseable: call.function.arguments };
+  }
+}
+
+async function loadHistory(db: Db, userId: string, conversationId: string): Promise<ChatMessage[]> {
+  const rows = await db
+    .select({ message: chatMessages.message })
+    .from(chatMessages)
+    .where(and(eq(chatMessages.userId, userId), eq(chatMessages.conversationId, conversationId)))
+    .orderBy(asc(chatMessages.id));
+  return rows.map((r) => r.message as ChatMessage);
+}
+
+/** Keeps the last MAX_HISTORY messages, starting at a user message so no tool result loses its call. */
+function trimHistory(history: ChatMessage[]): ChatMessage[] {
+  if (history.length <= MAX_HISTORY) return history;
+  let start = history.length - MAX_HISTORY;
+  while (start < history.length && history[start].role !== "user") start++;
+  return history.slice(start);
+}
