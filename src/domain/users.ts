@@ -1,0 +1,66 @@
+import { randomUUID } from "node:crypto";
+import { z } from "zod";
+import { users, type User } from "@/db/schema";
+import type { Db } from "@/db/types";
+import { normalizeAllergens } from "./diet";
+import { DomainError } from "./errors";
+import { CITY_CENTERS, normalizeCity } from "./geo";
+
+export const dietSchema = z.enum(["veg", "jain", "eggetarian", "nonveg"]);
+
+export const profileInput = z.object({
+  diet: dietSchema,
+  allergens: z.array(z.string().max(40)).max(20).default([]),
+  city: z.string().min(1).max(60),
+  budget: z.number().int().positive().max(100_000).nullable().optional(),
+  address: z.string().min(3).max(300).optional(),
+  name: z.string().max(80).optional(),
+});
+export type ProfileInput = z.infer<typeof profileInput>;
+
+export interface NewUser extends ProfileInput {
+  email: string;
+  passwordHash: string | null;
+}
+
+export async function createUser(db: Db, input: NewUser): Promise<User> {
+  const city = normalizeCity(input.city);
+  const center = CITY_CENTERS[city];
+  try {
+    const [user] = await db
+      .insert(users)
+      .values({
+        email: input.email.trim().toLowerCase(),
+        passwordHash: input.passwordHash,
+        name: input.name ?? null,
+        address: input.address?.trim() || `${city} city centre`,
+        city,
+        // Geocoding is out of scope: every user is placed at their city's reference point.
+        lat: center.lat,
+        lng: center.lng,
+        diet: input.diet,
+        allergens: normalizeAllergens(input.allergens),
+        defaultBudget: input.budget ?? null,
+      })
+      .returning();
+    return user;
+  } catch (err) {
+    if (isUniqueViolation(err)) throw new DomainError("INVALID_INPUT", "An account with that email already exists.");
+    throw err;
+  }
+}
+
+/** Throwaway user for the evaluation harness: random email, no password. */
+export function createEvalUser(db: Db, profile: ProfileInput): Promise<User> {
+  return createUser(db, {
+    ...profile,
+    email: `eval-${randomUUID()}@eval.twiggy.local`,
+    passwordHash: null,
+    address: profile.address ?? `Eval user address, ${normalizeCity(profile.city)}`,
+  });
+}
+
+function isUniqueViolation(err: unknown): boolean {
+  const e = err as { code?: string; cause?: { code?: string } };
+  return e?.code === "23505" || e?.cause?.code === "23505";
+}
