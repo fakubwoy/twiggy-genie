@@ -5,11 +5,11 @@ import { currentUser } from "@/lib/current-user";
 import { ProfileForm } from "./profile-form";
 import { McpTokenCard } from "./mcp-token-card";
 
-export const metadata: Metadata = { title: "Profile | Twiggy Genie" };
+export const metadata: Metadata = { title: "Profile" };
 
 export default function ProfilePage() {
   return (
-    <main className="page narrow">
+    <main id="main" className="page narrow">
       <Suspense fallback={<div className="card">Loading your profile...</div>}>
         <Profile />
       </Suspense>
