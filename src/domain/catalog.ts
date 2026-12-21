@@ -109,6 +109,28 @@ export function filterCatalog(
     .slice(0, f.limit ?? 10);
 }
 
+/**
+ * When a query matches dishes the user cannot have, say so (count and reasons,
+ * never the dishes) so the agent can explain a refusal at once instead of
+ * retrying other searches. "prawn curry" for a shellfish allergy gives
+ * { count: 4, reasons: ["contains your allergen: shellfish"] }.
+ */
+export function hiddenMatches(rows: { restaurant: Restaurant; dishes: Dish[] }[], user: Profile, query: string | undefined) {
+  if (!query?.trim()) return { count: 0, reasons: [] };
+  const reasons = new Set<string>();
+  let count = 0;
+  for (const { restaurant: r, dishes: menu } of rows) {
+    for (const d of menu) {
+      if (!matchesQuery(query, d.name, r.cuisine, r.name)) continue;
+      const check = checkDishForUser(user, d);
+      if (check.allowed) continue;
+      count += 1;
+      check.reasons.forEach((reason) => reasons.add(reason));
+    }
+  }
+  return { count, reasons: [...reasons] };
+}
+
 /** Search restaurants in the user's city that have at least one dish matching the filters. */
 export async function searchRestaurants(db: Db, user: User, filters: SearchFilters): Promise<SearchResult> {
   const cityRestaurants = await db.select().from(restaurants).where(eq(restaurants.city, user.city));
@@ -122,12 +144,14 @@ export async function searchRestaurants(db: Db, user: User, filters: SearchFilte
   for (const d of menuRows) {
     byRestaurant.set(d.restaurantId, [...(byRestaurant.get(d.restaurantId) ?? []), d]);
   }
-  const found = filterCatalog(
-    cityRestaurants.map((r) => ({ restaurant: r, dishes: byRestaurant.get(r.id) ?? [] })),
-    user,
-    filters,
-  );
-  return { city: user.city, count: found.length, restaurants: found };
+  const rows = cityRestaurants.map((r) => ({ restaurant: r, dishes: byRestaurant.get(r.id) ?? [] }));
+  const found = filterCatalog(rows, user, filters);
+  return {
+    city: user.city,
+    count: found.length,
+    restaurants: found,
+    hidden_for_profile: hiddenMatches(rows, user, filters.query),
+  };
 }
 
 export async function getMenu(db: Db, user: User, restaurantId: string): Promise<MenuView> {

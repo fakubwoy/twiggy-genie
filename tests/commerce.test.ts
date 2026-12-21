@@ -18,6 +18,14 @@ async function expectCode(promise: Promise<unknown>, code: string) {
 }
 
 describe("search", () => {
+  it("explains when a query only matched dishes the profile blocks", async () => {
+    const user = await makeUser(db, { allergens: ["shellfish"] });
+    const result = await searchRestaurants(db, user, { query: "prawn" });
+    expect(result.count).toBe(0);
+    expect(result.hidden_for_profile).toEqual({ count: 1, reasons: ["contains your allergen: shellfish"] });
+    expect(JSON.stringify(result)).not.toContain("Prawn Ghee Roast"); // the blocked dish itself never appears
+  });
+
   it("only returns open restaurants in the user's city", async () => {
     const user = await makeUser(db);
     const result = await searchRestaurants(db, user, {});

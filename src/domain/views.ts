@@ -41,6 +41,8 @@ export const restaurantSummary = z.object({
 export const searchResult = z.object({
   city: z.string(),
   count: z.number().int(),
+  // Dishes that matched the query but break the user's diet or allergens. Only a count and reasons.
+  hidden_for_profile: z.object({ count: z.number().int(), reasons: z.array(z.string()) }),
   restaurants: z.array(
     restaurantSummary.extend({
       fastest_eta_minutes: z.number().int(),
