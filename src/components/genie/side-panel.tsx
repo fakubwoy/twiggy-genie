@@ -5,7 +5,7 @@ import { Chai, DeliveredBag, DishArt, Handi, Plate, Scooter, SpiceBurst } from "
 
 const DIET: Record<string, string> = { veg: "Vegetarian", eggetarian: "Eggetarian", jain: "Jain", nonveg: "Non-veg" };
 const STAGES = ["PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY", "DELIVERED"] as const;
-const STAGE_TEXT: Record<string, string> = {
+export const STAGE_TEXT: Record<string, string> = {
   PLACED: "Order placed",
   ACCEPTED: "Restaurant accepted",
   PREPARING: "Being prepared",

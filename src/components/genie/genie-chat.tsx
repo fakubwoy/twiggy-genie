@@ -8,10 +8,13 @@ import type { PublicUser } from "@/lib/current-user";
 import { Chai, Chilli, Curry, Handi, Jamun, Samosa } from "../food-art";
 import { BagIcon, LampIcon, SendIcon } from "../icons";
 import { Markdown } from "./markdown";
-import { SidePanel, type RuleFlash } from "./side-panel";
+import { STAGE_TEXT, SidePanel, type RuleFlash } from "./side-panel";
 import { PreviewCard, Steps, type PreviewStatus, type ToolItem } from "./tool-trace";
 
 type StreamEvent = GenieEvent | { type: "conversation"; id: string };
+
+/** Orders in these states never change again, so there is nothing to track live. */
+const FINAL = ["DELIVERED", "CANCELLED"];
 
 const SUGGESTIONS = [
   { text: "Something spicy under 300", Art: Chilli },
@@ -104,6 +107,7 @@ export function GenieChat({ user }: { user: PublicUser }) {
   const scroller = useRef<HTMLDivElement>(null);
   const composer = useRef<HTMLTextAreaElement>(null);
   const sheet = useRef<HTMLDialogElement>(null);
+  const spokenStatus = useRef<string | null>(null);
 
   // showModal() would focus the close handle and show its focus ring; focus the
   // sheet itself instead. Tab still reaches the handle.
@@ -125,7 +129,36 @@ export function GenieChat({ user }: { user: PublicUser }) {
         });
     }
     refreshCart();
+    // Bring back an order that is still on its way, so tracking survives a reload.
+    fetch("/api/orders?limit=1")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { orders: OrderView[] } | null) => {
+        const latest = d?.orders[0];
+        if (latest && !FINAL.includes(latest.status)) {
+          spokenStatus.current = latest.status;
+          setOrder((current) => current ?? latest);
+        }
+      });
   }, [storageKey]);
+
+  // Live tracking: while the order is in progress, the server pushes each new
+  // status over Server-Sent Events. EventSource reconnects by itself if the
+  // connection drops; the effect closes it once the order is delivered or cancelled.
+  const liveOrderId = order && !FINAL.includes(order.status) ? order.order_id : null;
+  useEffect(() => {
+    if (!liveOrderId) return;
+    const source = new EventSource(`/api/orders/${liveOrderId}/events`);
+    source.addEventListener("status", (event) => {
+      const next = JSON.parse(event.data) as OrderView;
+      setOrder(next);
+      // Tell screen readers about real changes, not the copy sent when the stream opens.
+      if (spokenStatus.current !== next.status) {
+        spokenStatus.current = next.status;
+        setAnnounce(`Your order: ${STAGE_TEXT[next.status]}`);
+      }
+    });
+    return () => source.close();
+  }, [liveOrderId]);
 
   // Follow new content, but only if the user is already near the bottom (they may be reading back).
   useEffect(() => {
@@ -172,7 +205,11 @@ export function GenieChat({ user }: { user: PublicUser }) {
       if (rule) setFlash((f) => ({ rule, n: (f?.n ?? 0) + 1 }));
       if (!e.ok) return;
       if (e.name === "add_to_cart" || e.name === "view_cart") setCart(e.result as CartView);
-      if (["place_order", "track_order", "cancel_order"].includes(e.name)) setOrder(e.result as OrderView);
+      if (["place_order", "track_order", "cancel_order"].includes(e.name)) {
+        const placed = e.result as OrderView;
+        spokenStatus.current = placed.status;
+        setOrder(placed);
+      }
       if (e.name === "place_order") {
         setCelebrate(true);
         setAnnounce("Order placed");

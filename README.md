@@ -16,7 +16,7 @@ Built for AccioJob India AI Open, Round 2 (AI Engineer track).
 | M4 Genie agent | Done | Streaming chat that shows every tool call, a live cart, a preview card to confirm, and an order tracker. Gemini 3.5 Flash-Lite by default, chosen by evals for cost and speed (Groq gpt-oss-120b also works). Conversations are stored on the server. |
 | M5 Guardrails in code | Done | Allergen and diet checks on add, preview and place; confirmation id rule; Rs 2000 re-confirmation; restaurant text returned as flagged untrusted data. In Genie, place_order is blocked in code unless the user's latest message is a clear yes after a preview, and a preview over a budget the user stated is refused. |
 | M6 Evals | Done | All 40 dataset intents run end to end against the real agent and database. Results below. |
-| G3 Live tracking | Not started | Status is already derived on every read, so SSE is a thin layer on top. |
+| G3 Live tracking | Done | The order card updates by itself over Server-Sent Events (`GET /api/orders/{id}/events`) until the order is delivered or cancelled, and comes back after a page reload. |
 
 ## Run it locally
 

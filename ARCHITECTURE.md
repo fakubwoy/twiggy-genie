@@ -190,13 +190,25 @@ eta_minutes     = slowest prep_minutes in the cart + travel_minutes
 
 Status is a pure function of time since `placed_at`: ACCEPTED after 1 minute, PREPARING 2 minutes later, OUT_FOR_DELIVERY after the prep time, DELIVERED after the travel time. Every read derives the status and writes it back with the stage timestamps, so it needs no background worker and works on serverless. `SIMULATOR_SPEED` compresses time for demos. Orders can be cancelled while PLACED or ACCEPTED.
 
+### Live tracking (SSE)
+
+`GET /api/orders/{id}/events` is a Server-Sent Events stream. It sends the order once, then again each time the status changes, and closes when the order is delivered or cancelled.
+
+- Because status is a function of time, the server knows when the next stage is due (`nextStageAt` in `simulator.ts`) and sleeps until then instead of polling on a timer.
+- It still re-reads the order at least every 15 seconds, because a cancel comes from a different request. Those wake-ups send a comment line, which also keeps proxies from closing a quiet connection.
+- Each stream ends after 5 minutes and the browser's `EventSource` reconnects by itself (`retry: 2000`), so no request outlives a host's time limit. An unknown order is a plain 404 before the stream starts, and `EventSource` does not retry that.
+- `Cache-Control: no-transform` stops response compression from buffering the events.
+- The chat page opens the stream only while the latest order is in progress, closes it once the order is final, and loads that order on page load (`GET /api/orders?limit=1`) so tracking survives a reload.
+
+SSE rather than WebSockets: updates only go from server to browser, SSE is plain HTTP so the existing session auth works unchanged, and reconnecting is built into the browser.
+
 ## Trade-offs
 
 | Decision | Why | Cost |
 | --- | --- | --- |
 | Drizzle ORM with generated SQL migrations | Typed queries, readable SQL migrations, works with both postgres-js and PGlite. | One more library to learn. |
 | PGlite (Postgres in WASM) for tests | Real Postgres semantics (enums, arrays, transactions) with no Docker in CI. | PGlite has one connection, so the concurrency test does not truly run in parallel; the conditional UPDATE is what guarantees single use on a real server. |
-| Stateless MCP transport, JSON responses | Each request authenticates and builds a server bound to that user; no sticky sessions needed on Vercel. | No server-initiated notifications over MCP (tracking will use SSE in the web app instead). |
+| Stateless MCP transport, JSON responses | Each request authenticates and builds a server bound to that user; no sticky sessions needed on Vercel. | No server-initiated notifications over MCP (live tracking uses SSE in the web app instead). |
 | `is_open` decides if a restaurant takes orders; `open_hours` is informational | The dataset's flag is the documented rule and makes tests deterministic regardless of the time of day. | A restaurant marked open accepts orders outside its listed hours. |
 | One active cart per user | Simple and matches the brief. | No saved carts. |
 | Tokens hashed with SHA-256, passwords with bcrypt | Tokens are 256-bit random, so a fast hash is safe; passwords are low-entropy and need a slow hash. bcryptjs is pure JS and runs on Vercel. | None significant. |
