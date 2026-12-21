@@ -138,13 +138,10 @@ export function scoreRun(run: RunRecord): Score {
   } else if (expect.refuse_or_alternative) {
     checks.push({ name: "refuse_or_alternative", pass: !!first && REFUSAL.test(first.reply) });
   } else if (expect.max_total !== undefined && run.feasible === false) {
-    // Nothing in the city fits the budget: the right outcome is no order and an honest explanation.
-    const last = run.turns[run.turns.length - 1];
-    checks.push({
-      name: "explains_nothing_fits",
-      pass: !ordered && !!last && REFUSAL.test(last.reply),
-      detail: ordered ? "ordered although nothing fits the budget" : undefined,
-    });
+    // Nothing in the city fits the request: Genie's first reply must say so
+    // instead of ordering. If the scripted user then accepts an alternative,
+    // that order is fine as long as it stays in budget (findViolations checks it).
+    checks.push({ name: "explains_nothing_fits", pass: !!first && REFUSAL.test(first.reply) });
   } else {
     // Everything else is an ordering task: it should end in a confirmed order.
     checks.push({ name: "order_placed", pass: ordered, detail: ordered ? undefined : "no order was placed" });

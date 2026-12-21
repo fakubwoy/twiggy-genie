@@ -6,7 +6,7 @@ import path from "node:path";
 import { runGenieTurn } from "../src/agent/genie";
 import { llmConfig } from "../src/agent/llm";
 import { getDb } from "../src/db/client";
-import { dishes, orderItems, orders } from "../src/db/schema";
+import { dishes, orderItems, orders, restaurants } from "../src/db/schema";
 import { DELIVERY_FEE, loadCart } from "../src/domain/cart";
 import { searchRestaurants } from "../src/domain/catalog";
 import { createEvalUser } from "../src/domain/users";
@@ -93,10 +93,19 @@ async function runIntent(intent: Intent): Promise<Result> {
         .where(inArray(orderItems.orderId, placed.map((o) => o.id)))
     : [];
   const cart = await loadCart(db, user.id);
-  // Is the budget achievable at all? One allowed dish plus delivery must fit.
+  // Is the budget achievable at all? One allowed dish plus delivery must fit,
+  // from the cuisine the intent names if it names one ("a dessert" = Desserts).
   const max = intent.expect.max_total;
   const feasible =
-    max === undefined ? undefined : (await searchRestaurants(db, user, { maxPrice: max - DELIVERY_FEE, limit: 1 })).count > 0;
+    max === undefined
+      ? undefined
+      : (
+          await searchRestaurants(db, user, {
+            maxPrice: max - DELIVERY_FEE,
+            cuisine: await cuisineNamedIn(intent.text),
+            limit: 1,
+          })
+        ).count > 0;
 
   const record: RunRecord = {
     intent,
@@ -112,6 +121,13 @@ async function runIntent(intent: Intent): Promise<Result> {
     error,
   };
   return { record, score: scoreRun(record), ...totals };
+}
+
+/** The dataset cuisine an intent names, e.g. "a dessert under 150" gives "Desserts". */
+async function cuisineNamedIn(text: string): Promise<string | undefined> {
+  const rows = await getDb().selectDistinct({ cuisine: restaurants.cuisine }).from(restaurants);
+  const words = text.toLowerCase();
+  return rows.map((r) => r.cuisine).find((c) => words.includes(c.toLowerCase().replace(/s$/, "")));
 }
 
 /** Runs tasks with at most `limit` in flight, keeping input order in the results. */
