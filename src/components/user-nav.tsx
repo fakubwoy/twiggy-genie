@@ -17,7 +17,12 @@ export async function UserNav() {
   }
   return (
     <nav className="nav">
-      <Link href="/profile">{user.name || user.email}</Link>
+      <Link href="/profile" className="me">
+        <span className="avatar" aria-hidden>
+          {(user.name || user.email).charAt(0).toUpperCase()}
+        </span>
+        {user.name || user.email}
+      </Link>
       <SignOutButton />
     </nav>
   );
