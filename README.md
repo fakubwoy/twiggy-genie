@@ -4,6 +4,8 @@ Order food by chatting. Twiggy Genie is a food-ordering commerce API, a remote M
 
 Built for AccioJob India AI Open, Round 2 (AI Engineer track).
 
+**Live:** https://web-production-36a8d3a5.up.railway.app (MCP server at `/mcp`)
+
 ## Feature status
 
 | Area | Status | Notes |
@@ -97,7 +99,22 @@ All routes accept the session cookie or `Authorization: Bearer <api token>`.
 
 ## Test logins
 
-To be added with the deployed web app.
+| Email | Password | Profile |
+| --- | --- | --- |
+| `demo@twiggy-genie.test` | `genie-demo-2026` | Vegetarian, allergic to peanuts, Mumbai, budget Rs 500 |
+
+Or sign up with any email: accounts are created instantly. Orders are simulated, nothing is charged or delivered.
+
+## Deployment
+
+Railway runs the app and a Postgres database in one project. `npm start` applies any new migrations and then starts Next.js, so a deploy never runs against an old schema. The catalog is seeded once from a developer machine (`DATABASE_URL=<public url> npm run db:seed`), because the dataset is not in the repo. `GET /api/health` returns 200 only when the database is reachable.
+
+Production hardening:
+
+- Security headers on every response: no framing, nosniff, strict referrer policy, HSTS.
+- Rate limits on login, signup, the eval token endpoint and Genie chat, since every chat message costs model calls. The limiter is in memory, which is right for one instance; several instances would need a shared store such as Redis.
+- The login cookie is httpOnly, secure in production and SameSite=Lax.
+- On-brand 404 and error pages, a favicon, a social share image, robots.txt and a sitemap.
 
 ## Evals
 
