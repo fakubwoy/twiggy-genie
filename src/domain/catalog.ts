@@ -156,8 +156,32 @@ export async function searchRestaurants(db: Db, user: User, filters: SearchFilte
     count: found.length,
     restaurants: found,
     hidden_for_profile: hiddenMatches(rows, user, filters.query),
+    ...(found.length === 0 ? { try_instead: tryInstead(rows, user, filters.maxPrice) } : {}),
   };
 }
+
+/**
+ * For an empty search: the cuisines and dish names this user can really order
+ * in their city (same diet, allergen and price rules, every other filter dropped).
+ * It turns "guess another query" into one informed next search.
+ */
+function tryInstead(
+  rows: { restaurant: Restaurant; dishes: Dish[] }[],
+  user: Profile,
+  maxPrice?: number,
+): NonNullable<SearchResult["try_instead"]> {
+  const open = filterCatalog(rows, user, { maxPrice, limit: 20 });
+  const cuisines = [...new Set(open.map((r) => r.cuisine))];
+  // "Masala Dosa (Large)" and "Masala Dosa (Combo)" are one idea: keep the name before the bracket.
+  const names = open.flatMap((r) => r.top_dishes.map((d) => sanitizeDishName(d.name)));
+  return {
+    cuisines,
+    dishes: [...new Set(names)].slice(0, 15),
+    hint: "Nothing matched. These are real cuisines and dishes available to this user: search again with one of them as cuisine or query, and tell the user what you could not find.",
+  };
+}
+
+const sanitizeDishName = (name: string) => name.replace(/\s*\(.*\)\s*$/, "");
 
 export async function getMenu(db: Db, user: User, restaurantId: string): Promise<MenuView> {
   const [r] = await db.select().from(restaurants).where(eq(restaurants.id, restaurantId));

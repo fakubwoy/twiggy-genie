@@ -43,6 +43,11 @@ export const searchResult = z.object({
   count: z.number().int(),
   // Dishes that matched the query but break the user's diet or allergens. Only a count and reasons.
   hidden_for_profile: z.object({ count: z.number().int(), reasons: z.array(z.string()) }),
+  // Only when nothing matched: what this city does have for this user, so the
+  // caller can offer something real in its next step and not guess more queries.
+  try_instead: z
+    .object({ cuisines: z.array(z.string()), dishes: z.array(z.string()), hint: z.string() })
+    .optional(),
   restaurants: z.array(
     restaurantSummary.extend({
       fastest_eta_minutes: z.number().int(),

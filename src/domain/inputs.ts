@@ -10,11 +10,11 @@ import type { PlaceOrderInput } from "./checkout";
 
 export const searchInput = z.object({
   query: z.string().max(100).optional().describe("Words that must appear in a dish name, cuisine or restaurant name, e.g. 'biryani'. Not for diet or allergy words: those filters are applied automatically."),
-  cuisine: z.string().max(40).optional().describe("Exact cuisine, e.g. 'South Indian', 'Chinese', 'Biryani', 'Desserts'"),
+  cuisine: z.string().max(40).optional().describe("Exact cuisine. One of: South Indian, North Indian, Chinese, Street Food, Healthy, Seafood, Biryani, Desserts. There is no cuisine called 'Indian'"),
   veg_only: z.boolean().optional().describe("Only pure-veg dishes (the user's own diet is always enforced anyway)"),
   max_price: z.number().int().positive().optional().describe("Maximum price of a single dish in rupees"),
-  min_rating: z.number().min(0).max(5).optional().describe("Minimum restaurant rating"),
-  max_eta_minutes: z.number().int().positive().optional().describe("Maximum delivery time: prep + travel, in minutes"),
+  min_rating: z.number().min(0).max(5).optional().describe("Minimum restaurant rating. Set only if the user asks for a rating"),
+  max_eta_minutes: z.number().int().positive().optional().describe("Maximum delivery time: prep + travel, in minutes. Set only if the user gives a time limit (\"in 30 minutes\"); many deliveries take over an hour"),
   min_spice_level: z.number().int().min(0).max(5).optional(),
   max_spice_level: z.number().int().min(0).max(5).optional(),
   include_closed: z.boolean().optional().describe("Also list closed restaurants (they cannot take orders)"),

@@ -26,6 +26,17 @@ describe("search", () => {
     expect(JSON.stringify(result)).not.toContain("Prawn Ghee Roast"); // the blocked dish itself never appears
   });
 
+  it("an empty search says what the user can order instead, and still hides blocked dishes", async () => {
+    const user = await makeUser(db, { allergens: ["shellfish"] });
+    const result = await searchRestaurants(db, user, { query: "prawn", cuisine: "Indian" });
+    expect(result.count).toBe(0);
+    expect(result.try_instead!.cuisines.length).toBeGreaterThan(0);
+    expect(result.try_instead!.dishes.length).toBeGreaterThan(0);
+    expect(result.try_instead!.dishes.join(" ")).not.toMatch(/prawn/i);
+    // A search that finds something has no such list.
+    expect((await searchRestaurants(db, user, {})).try_instead).toBeUndefined();
+  });
+
   it("only returns open restaurants in the user's city", async () => {
     const user = await makeUser(db);
     const result = await searchRestaurants(db, user, {});
