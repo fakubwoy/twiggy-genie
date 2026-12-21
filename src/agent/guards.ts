@@ -1,4 +1,5 @@
 import type { ChatMessage } from "./llm";
+import { UNTRUSTED_NOTICE } from "@/domain/untrusted";
 
 /**
  * Checks that keep the agent honest no matter what the model decides. The
@@ -89,4 +90,14 @@ export function statedBudget(history: ChatMessage[]): number | null {
     if (matches.length) return Number(matches[matches.length - 1][1]);
   }
   return null;
+}
+
+/**
+ * True when a search or menu result (restaurant-supplied text) has been read
+ * since the user's latest message. Used to stop a prompt injection in that
+ * text from being saved as a "preference" and replayed in later chats.
+ */
+export function readRestaurantTextThisTurn(history: ChatMessage[]): boolean {
+  const lastUser = history.findLastIndex((m) => m.role === "user");
+  return history.slice(lastUser + 1).some((m) => m.role === "tool" && m.content.startsWith(UNTRUSTED_NOTICE));
 }

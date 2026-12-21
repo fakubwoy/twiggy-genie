@@ -210,6 +210,21 @@ export const chatMessages = pgTable(
   (t) => [index("chat_messages_conversation_idx").on(t.userId, t.conversationId, t.id)],
 );
 
+// Things the user told Genie to remember ("I don't like mushrooms"). Tastes
+// only: allergies and diet live on the profile, where code enforces them.
+export const userPreferences = pgTable(
+  "user_preferences",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    note: text("note").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("user_preferences_user_idx").on(t.userId)],
+);
+
 export type User = typeof users.$inferSelect;
 export type Restaurant = typeof restaurants.$inferSelect;
 export type Dish = typeof dishes.$inferSelect;

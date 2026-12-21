@@ -13,7 +13,8 @@ export type DomainErrorCode =
   | "CONFIRMATION_USED"
   | "CART_CHANGED"
   | "HIGH_VALUE_CONFIRMATION_REQUIRED"
-  | "CANNOT_CANCEL";
+  | "CANNOT_CANCEL"
+  | "CANNOT_REMEMBER";
 
 /**
  * A business-rule failure. The message is written for the end user (and the
