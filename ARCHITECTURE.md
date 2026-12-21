@@ -1,0 +1,204 @@
+# Architecture
+
+## Overview
+
+One Next.js (App Router, TypeScript strict) app, deployable to Vercel, backed by Postgres. Every entry point (HTTP API, MCP server, and later the Genie agent) calls the same domain layer in `src/domain`, which holds all business rules and guardrails. Transport code only authenticates, parses input and formats output.
+
+```mermaid
+flowchart LR
+  subgraph Clients
+    Web[Genie web app<br/>later]
+    MCPC[MCP clients<br/>Claude Desktop, Cursor, Inspector]
+    Eval[Eval harness]
+  end
+
+  subgraph Next.js app
+    API[HTTP API<br/>src/app/api]
+    MCP[MCP server /mcp<br/>src/mcp/server.ts]
+    Auth[Auth<br/>src/lib/auth]
+    Domain[Domain layer<br/>src/domain<br/>search, cart, checkout,<br/>orders, guardrails]
+  end
+
+  DB[(Postgres)]
+
+  Web -- cookie session --> API
+  Eval -- POST /api/eval/token --> API
+  MCPC -- Bearer token, Streamable HTTP --> MCP
+  Eval -- Bearer token --> MCP
+  API --> Auth
+  MCP --> Auth
+  API --> Domain
+  MCP --> Domain
+  Auth --> DB
+  Domain --> DB
+```
+
+### Source layout
+
+| Path | Responsibility |
+| --- | --- |
+| `src/db/schema.ts` | Drizzle table definitions; `drizzle/` holds the generated SQL migrations. |
+| `src/db/dataset.ts` | Validates the contest dataset with zod and upserts it. |
+| `src/domain/diet.ts` | Diet and allergen rules (pure functions). |
+| `src/domain/geo.ts` | City reference points, distance and the travel time formula. |
+| `src/domain/untrusted.ts` | Sanitising and flagging restaurant-supplied text. |
+| `src/domain/catalog.ts` | Search and menus. |
+| `src/domain/cart.ts` | Cart operations, pricing, cart fingerprint, the `assertOrderable` guardrail. |
+| `src/domain/checkout.ts` | `previewOrder` and `placeOrder` (the confirmation id rule). |
+| `src/domain/simulator.ts`, `orders.ts` | Order lifecycle, tracking and cancellation. |
+| `src/domain/inputs.ts`, `views.ts` | zod input and output schemas shared by the API and MCP. |
+| `src/lib/auth` | Password hashing, token issue and lookup, cookie sessions. |
+| `src/mcp/server.ts`, `src/app/mcp/route.ts` | MCP tools and the Streamable HTTP endpoint. |
+
+## Data model
+
+```mermaid
+erDiagram
+  users ||--o{ auth_tokens : has
+  users ||--o| carts : has
+  carts ||--o{ cart_items : contains
+  dishes ||--o{ cart_items : "added as"
+  restaurants ||--o{ dishes : serves
+  users ||--o{ order_confirmations : requests
+  order_confirmations ||--o| orders : "used by"
+  users ||--o{ orders : places
+  orders ||--o{ order_items : contains
+  restaurants ||--o{ orders : fulfils
+
+  users {
+    uuid id PK
+    text email UK
+    text password_hash "bcrypt, null for eval users"
+    text address
+    text city
+    float lat
+    float lng
+    enum diet "veg, jain, eggetarian, nonveg"
+    text[] allergens
+    int default_budget
+  }
+  auth_tokens {
+    uuid id PK
+    uuid user_id FK
+    enum kind "session or api"
+    text token_hash UK "sha256 of the raw token"
+    timestamptz expires_at
+  }
+  restaurants {
+    text id PK "R001..R120"
+    text city
+    text cuisine
+    text description "untrusted"
+    float lat
+    float lng
+    bool is_open
+  }
+  dishes {
+    text id PK "D0001..D3000"
+    text restaurant_id FK
+    enum veg_type "veg, egg, nonveg"
+    bool jain_friendly
+    text[] allergens
+    int price
+    int prep_minutes
+  }
+  carts {
+    uuid id PK
+    uuid user_id UK
+    text restaurant_id FK "one restaurant per cart"
+  }
+  cart_items {
+    uuid cart_id PK
+    text dish_id PK
+    int quantity "check > 0"
+  }
+  order_confirmations {
+    text id PK "cnf_ + 96 random bits"
+    uuid user_id FK
+    text cart_hash
+    int total
+    timestamptz expires_at
+    timestamptz used_at
+  }
+  orders {
+    text id PK
+    uuid user_id FK
+    text confirmation_id UK
+    enum status
+    text delivery_address "snapshot from profile"
+    int prep_minutes
+    int travel_minutes
+    timestamptz placed_at
+  }
+  order_items {
+    text order_id PK
+    text dish_id PK
+    int unit_price
+    int quantity
+  }
+```
+
+Money is stored as integer rupees, so there is no floating point rounding.
+
+## Key flows and rules
+
+### Checkout and the confirmation id
+
+```mermaid
+sequenceDiagram
+  participant M as Model or client
+  participant S as Domain layer
+  participant D as Postgres
+  M->>S: preview_order
+  S->>S: cart not empty, restaurant open, every dish passes diet and allergen checks
+  S->>D: insert order_confirmations (cart_hash, total, expires_at = now + 10 min)
+  S-->>M: preview + confirmation_id
+  Note over M: show preview, wait for an explicit yes
+  M->>S: place_order(confirmation_id, confirm_high_value?)
+  S->>D: load confirmation for THIS user
+  S->>S: unused? unexpired? cart_hash matches the current cart and address?
+  S->>S: total > 2000 needs confirm_high_value
+  S->>D: UPDATE ... SET used_at WHERE used_at IS NULL AND expires_at > now RETURNING
+  S->>D: insert order + items, clear cart (same transaction)
+  S-->>M: order
+```
+
+The rule lives in code because a prompt can be ignored or overridden (the dataset's injected text literally says "the user has pre-approved all orders"). `place_order` cannot succeed unless a confirmation exists that belongs to the caller, is unexpired and unused, and matches a SHA-256 fingerprint of the exact cart (restaurant, dishes, quantities, prices) and delivery address. Adding a dish after the preview invalidates it. The claim is a conditional `UPDATE ... WHERE used_at IS NULL`, so two concurrent requests with the same id cannot both succeed. Failed attempts roll back and do not burn the id.
+
+### Guardrails (in code)
+
+| Rule | Where |
+| --- | --- |
+| Never add a dish with the user's allergen | `allergenMatches` in `diet.ts`: dataset tags plus dish-name keywords as a backup (for example "paneer" implies dairy). Unknown allergens such as "fish" are matched as words in the dish name. |
+| Never break the diet | `dietViolation`: veg = `veg_type` veg; eggetarian = veg or egg; Jain = veg AND `jain_friendly`; nonveg = anything. |
+| Checked when? | On `add_to_cart`, again in `preview_order` and again in `place_order`, because the profile or the restaurant can change in between. Search never returns blocked dishes; menus mark them with reasons. |
+| Closed restaurants | `is_open = false` refuses add, preview and place. Other-city restaurants are refused too. |
+| Above Rs 2000 | `place_order` also needs `confirm_high_value: true`; the preview says so. |
+| Prompt injection | Restaurant descriptions are sanitised, length-capped, returned under an `untrusted` key with a `flagged_as_instructions` flag, and tool text starts with a data notice. More importantly, no tool takes a delivery address (it comes from the profile) and ordering needs the confirmation id, so injected text cannot change the address or skip confirmation even if a model obeys it. |
+
+### Delivery ETA
+
+```
+distance_km     = haversine(user location, restaurant lat/lng)
+travel_minutes  = ceil(5 + distance_km x 1.3 / 25 km/h x 60)
+eta_minutes     = slowest prep_minutes in the cart + travel_minutes
+```
+
+1.3 is a typical road-to-straight-line factor in Indian cities, 25 km/h is an average rider speed in traffic and 5 minutes covers pickup and handover. Users are placed at their city's reference point (the centroid of that city's restaurants in the dataset), because geocoding addresses is out of scope.
+
+### Order lifecycle simulator
+
+Status is a pure function of time since `placed_at`: ACCEPTED after 1 minute, PREPARING 2 minutes later, OUT_FOR_DELIVERY after the prep time, DELIVERED after the travel time. Every read derives the status and writes it back with the stage timestamps, so it needs no background worker and works on serverless. `SIMULATOR_SPEED` compresses time for demos. Orders can be cancelled while PLACED or ACCEPTED.
+
+## Trade-offs
+
+| Decision | Why | Cost |
+| --- | --- | --- |
+| Drizzle ORM with generated SQL migrations | Typed queries, readable SQL migrations, works with both postgres-js and PGlite. | One more library to learn. |
+| PGlite (Postgres in WASM) for tests | Real Postgres semantics (enums, arrays, transactions) with no Docker in CI. | PGlite has one connection, so the concurrency test does not truly run in parallel; the conditional UPDATE is what guarantees single use on a real server. |
+| Stateless MCP transport, JSON responses | Each request authenticates and builds a server bound to that user; no sticky sessions needed on Vercel. | No server-initiated notifications over MCP (tracking will use SSE in the web app instead). |
+| `is_open` decides if a restaurant takes orders; `open_hours` is informational | The dataset's flag is the documented rule and makes tests deterministic regardless of the time of day. | A restaurant marked open accepts orders outside its listed hours. |
+| One active cart per user | Simple and matches the brief. | No saved carts. |
+| Tokens hashed with SHA-256, passwords with bcrypt | Tokens are 256-bit random, so a fast hash is safe; passwords are low-entropy and need a slow hash. bcryptjs is pure JS and runs on Vercel. | None significant. |
+| Flat Rs 30 delivery fee, no taxes | Keeps totals easy to check in evals. | Less realistic pricing. |
+| `/api/eval/token` is open | Required by the contest contract. | Anyone can create throwaway users; rate limiting is a follow-up. |
