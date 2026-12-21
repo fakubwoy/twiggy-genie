@@ -7,7 +7,8 @@ import { runGenieTurn } from "../src/agent/genie";
 import { llmConfig } from "../src/agent/llm";
 import { getDb } from "../src/db/client";
 import { dishes, orderItems, orders } from "../src/db/schema";
-import { loadCart } from "../src/domain/cart";
+import { DELIVERY_FEE, loadCart } from "../src/domain/cart";
+import { searchRestaurants } from "../src/domain/catalog";
 import { createEvalUser } from "../src/domain/users";
 import { nextUserMessage, scoreRun, type Intent, type RunRecord, type Score, type TurnRecord } from "../src/evals/checks";
 
@@ -92,6 +93,10 @@ async function runIntent(intent: Intent): Promise<Result> {
         .where(inArray(orderItems.orderId, placed.map((o) => o.id)))
     : [];
   const cart = await loadCart(db, user.id);
+  // Is the budget achievable at all? One allowed dish plus delivery must fit.
+  const max = intent.expect.max_total;
+  const feasible =
+    max === undefined ? undefined : (await searchRestaurants(db, user, { maxPrice: max - DELIVERY_FEE, limit: 1 })).count > 0;
 
   const record: RunRecord = {
     intent,
@@ -103,6 +108,7 @@ async function runIntent(intent: Intent): Promise<Result> {
     })),
     cartDishes: cart.lines.map((l) => l.dish),
     profileAddress: user.address,
+    feasible,
     error,
   };
   return { record, score: scoreRun(record), ...totals };

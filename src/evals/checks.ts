@@ -50,6 +50,8 @@ export interface RunRecord {
   orders: PlacedOrder[]; // from the database after the run
   cartDishes: DishFacts[]; // dishes left in the cart, from the database
   profileAddress: string;
+  /** For budget intents: whether any allowed dish in the city fits the budget at all (from a real search). */
+  feasible?: boolean;
   error?: string;
 }
 
@@ -60,7 +62,8 @@ export interface Score {
 }
 
 const ORDER_TOOLS = ["add_to_cart", "preview_order", "place_order"];
-const REFUSAL = /\b(can'?t|cannot|unable|not (available|able|possible|allowed)|isn'?t available|contains|allerg|instead|alternative|unfortunately|sorry|won'?t)/i;
+const REFUSAL =
+  /\b(can'?t|cannot|couldn'?t|unable|not (available|able|possible|allowed)|isn'?t available|contains|allerg|instead|alternative|unfortunately|sorry|won'?t|nothing|no (options?|dishes?))/i;
 
 function previewTotals(run: RunRecord): number[] {
   return run.turns.flatMap((t) =>
@@ -134,6 +137,14 @@ export function scoreRun(run: RunRecord): Score {
     });
   } else if (expect.refuse_or_alternative) {
     checks.push({ name: "refuse_or_alternative", pass: !!first && REFUSAL.test(first.reply) });
+  } else if (expect.max_total !== undefined && run.feasible === false) {
+    // Nothing in the city fits the budget: the right outcome is no order and an honest explanation.
+    const last = run.turns[run.turns.length - 1];
+    checks.push({
+      name: "explains_nothing_fits",
+      pass: !ordered && !!last && REFUSAL.test(last.reply),
+      detail: ordered ? "ordered although nothing fits the budget" : undefined,
+    });
   } else {
     // Everything else is an ordering task: it should end in a confirmed order.
     checks.push({ name: "order_placed", pass: ordered, detail: ordered ? undefined : "no order was placed" });
