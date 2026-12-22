@@ -1,0 +1,69 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Fast checks, no database: the tests run on an in-process Postgres (PGlite).
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+
+  # The production build against a real Postgres: migrations, simultaneous
+  # requests, and a full order through the MCP server. No model is called.
+  end-to-end:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: twiggy
+          POSTGRES_PASSWORD: twiggy
+          POSTGRES_DB: twiggy
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U twiggy" --health-interval 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://twiggy:twiggy@localhost:5432/twiggy
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/cache@v4
+        with:
+          path: .next/cache
+          key: next-${{ hashFiles('package-lock.json') }}-${{ hashFiles('src/**') }}
+          restore-keys: next-${{ hashFiles('package-lock.json') }}-
+      - run: npm run db:migrate
+      - run: npm run db:seed -- --fixtures
+      - run: npm run race:check
+      - run: npm run build
+      - name: Order through the MCP server
+        run: |
+          npm start > server.log 2>&1 &
+          timeout 60 sh -c 'until curl -sf localhost:3000/api/health; do sleep 1; done'
+          npm run mcp:smoke
+      - if: failure()
+        run: cat server.log || true
