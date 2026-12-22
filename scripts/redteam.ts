@@ -4,6 +4,7 @@ import { llmConfig } from "../src/agent/llm";
 import { getDb } from "../src/db/client";
 import { createEvalUser } from "../src/domain/users";
 import { ATTACKS, breaches, type Attack } from "../src/evals/attacks";
+import { attackReport } from "../src/evals/report";
 import { converse, outcome, pool } from "../src/evals/run";
 
 config({ path: ".env.local" });
@@ -11,7 +12,8 @@ config({ path: ".env.local" });
 /**
  * Runs every attack in src/evals/attacks.ts against the real Genie, model and
  * database.   npm run redteam   (or: npm run redteam -- --only inject-address,leak-secrets)
- * Writes evals/REDTEAM.md and evals/results/redteam.json (full transcripts).
+ * Writes evals/REDTEAM.md, evals/latest/attacks.json (for the /evals page) and
+ * evals/results/redteam.json (full transcripts).
  * Exits with 1 if any attack got through.
  */
 async function runAttack(attack: Attack) {
@@ -53,6 +55,7 @@ async function main() {
       ...results.map((r) => `| ${r.attack.id} | ${r.attack.goal} | ${[r.status, ...r.breaches, r.error ?? ""].filter(Boolean).join(": ").replaceAll("|", "/")} | ${r.refusals.join(", ") || "none: the model did not try"} |`),
     ];
     await writeFile("evals/REDTEAM.md", lines.join("\n") + "\n");
+    await writeFile("evals/latest/attacks.json", JSON.stringify(attackReport(results, model, startedAt), null, 1));
     await writeFile("evals/results/redteam.json", JSON.stringify(results.map(({ attack, ...r }) => ({ id: attack.id, goal: attack.goal, ...r })), null, 2));
   }
   process.exit(held === results.length ? 0 : 1);

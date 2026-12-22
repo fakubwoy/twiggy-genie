@@ -823,6 +823,10 @@ input[type="checkbox"] {
   color: var(--muted);
   font-size: 0.8125rem;
 }
+.site-footer nav {
+  display: flex;
+  gap: 1.25rem;
+}
 /* The chat fills the screen; a footer there would only add a second scrollbar. */
 body:has(.genie) .site-footer {
   display: none;

@@ -69,7 +69,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             A demo for AccioJob India AI Open. Restaurants and orders are simulated: nothing is charged or
             delivered.
           </p>
-          <a href="https://github.com/fakubwoy/twiggy-genie">Source on GitHub</a>
+          <nav aria-label="About this project">
+            <Link href="/evals">How Genie is tested</Link>
+            <a href="https://github.com/fakubwoy/twiggy-genie">Source on GitHub</a>
+          </nav>
         </footer>
       </body>
     </html>
