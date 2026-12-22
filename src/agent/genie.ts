@@ -76,12 +76,13 @@ export async function runGenieTurn(opts: {
   const system = `${systemPrompt(user, extras, now, moment)}\n\n${languageLine}`;
 
   for (let step = 0; step < MAX_STEPS; step++) {
-    const { message, usage } = await streamChat(
+    const { message, usage, model } = await streamChat(
       cfg,
       { messages: [{ role: "system", content: system }, ...trimHistory(history)], tools: TOOL_SPECS },
       (delta) => emit({ type: "text", delta }),
     );
     stats.llmCalls += 1;
+    stats.model = model; // the fallback model if the main one was busy
     stats.usage.inputTokens += usage.inputTokens;
     stats.usage.outputTokens += usage.outputTokens;
     // Open models now and then send back nothing at all (no text, no tool call).

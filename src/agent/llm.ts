@@ -31,6 +31,8 @@ export interface Usage {
 export interface LlmConfig {
   provider: "groq" | "gemini";
   model: string;
+  /** Used when the main model is rate limited or failing. Groq counts limits per model, so this one still has room. */
+  fallbackModel?: string;
   baseUrl: string;
   apiKey: string;
   /** "none" | "low" | "medium" | "high": caps hidden thinking, which is billed as output. Unset = provider default. */
@@ -38,11 +40,12 @@ export interface LlmConfig {
 }
 
 const PROVIDERS = {
-  groq: { baseUrl: "https://api.groq.com/openai/v1", keyVar: "GROQ_API_KEY", model: "openai/gpt-oss-120b" },
+  groq: { baseUrl: "https://api.groq.com/openai/v1", keyVar: "GROQ_API_KEY", model: "openai/gpt-oss-120b", fallback: "openai/gpt-oss-20b" },
   gemini: {
     baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
     keyVar: "GEMINI_API_KEY",
     model: "gemini-3.5-flash-lite",
+    fallback: "gemini-3.1-flash-lite",
   },
 } as const;
 
@@ -55,6 +58,7 @@ export function llmConfig(env: NodeJS.ProcessEnv = process.env): LlmConfig {
   return {
     provider,
     model: env.GENIE_MODEL || p.model,
+    fallbackModel: env.GENIE_FALLBACK_MODEL === "off" ? undefined : env.GENIE_FALLBACK_MODEL || p.fallback,
     baseUrl: p.baseUrl,
     apiKey,
     reasoningEffort: env.GENIE_REASONING || undefined,
@@ -70,9 +74,8 @@ export async function streamChat(
   cfg: LlmConfig,
   req: { messages: ChatMessage[]; tools: ToolSpec[] },
   onText: (delta: string) => void,
-): Promise<{ message: Extract<ChatMessage, { role: "assistant" }>; usage: Usage }> {
-  const res = await postWithRetry(cfg, {
-    model: cfg.model,
+): Promise<{ message: Extract<ChatMessage, { role: "assistant" }>; usage: Usage; model: string }> {
+  const { res, model } = await postWithRetry(cfg, {
     messages: req.messages,
     tools: req.tools,
     stream: true,
@@ -115,26 +118,46 @@ export async function streamChat(
   return {
     message: { role: "assistant", content: content || null, ...(toolCalls.length ? { tool_calls: toolCalls } : {}) },
     usage,
+    model,
   };
 }
 
-/** Free-tier APIs rate-limit often; retry 429 and 5xx a few times with backoff before giving up. */
-async function postWithRetry(cfg: LlmConfig, body: object): Promise<Response> {
-  for (let attempt = 0; ; attempt++) {
-    const res = await fetch(`${cfg.baseUrl}/chat/completions`, {
-      method: "POST",
-      headers: { authorization: `Bearer ${cfg.apiKey}`, "content-type": "application/json" },
-      body: JSON.stringify(body),
-    });
-    if (res.ok && res.body) return res;
-    const retryable = res.status === 429 || res.status >= 500;
-    if (!retryable || attempt >= 3) {
-      const text = (await res.text()).slice(0, 300);
-      throw new Error(`${cfg.provider} ${res.status}: ${text}`);
+const MAX_ATTEMPTS = 4;
+const CALL_TIMEOUT_MS = 30_000; // for one model call, including reading its stream
+
+/**
+ * Sends the request, surviving the usual failures: rate limits (429), server
+ * errors, timeouts, and Groq's "tool_use_failed" (the model wrote a tool call
+ * that does not parse, so asking again usually works). Attempts alternate
+ * between the main and the fallback model: the switch is immediate, and only
+ * after both have failed does it wait. The guardrails are in code, so a
+ * smaller model can be less helpful but not less safe.
+ */
+async function postWithRetry(cfg: LlmConfig, body: object): Promise<{ res: Response; model: string }> {
+  let failure = "";
+  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+    const model = attempt % 2 === 1 && cfg.fallbackModel ? cfg.fallbackModel : cfg.model;
+    let retryAfter = NaN;
+    try {
+      const res = await fetch(`${cfg.baseUrl}/chat/completions`, {
+        method: "POST",
+        headers: { authorization: `Bearer ${cfg.apiKey}`, "content-type": "application/json" },
+        body: JSON.stringify({ model, ...body }),
+        signal: AbortSignal.timeout(CALL_TIMEOUT_MS),
+      });
+      if (res.ok && res.body) return { res, model };
+      failure = `${cfg.provider} ${res.status} (${model}): ${(await res.text()).slice(0, 300)}`;
+      const retryable = res.status === 429 || res.status >= 500 || failure.includes("tool_use_failed");
+      if (!retryable) break; // a wrong key or a malformed request will not fix itself
+      retryAfter = Number(res.headers.get("retry-after") ?? NaN) * 1000;
+    } catch (err) {
+      failure = `${cfg.provider} (${model}): ${(err as Error).message}`; // network error or timeout
     }
-    const wait = Number(res.headers.get("retry-after")) * 1000 || 1000 * 2 ** attempt;
-    await new Promise((r) => setTimeout(r, Math.min(wait, 15_000)));
+    const otherModelNext = cfg.fallbackModel !== undefined && attempt % 2 === 0;
+    if (otherModelNext || attempt === MAX_ATTEMPTS - 1) continue;
+    await new Promise((r) => setTimeout(r, Math.min(retryAfter || 1000 * 2 ** attempt, 15_000)));
   }
+  throw new Error(failure);
 }
 
 /** Yields the payload of each `data:` line of a Server-Sent Events stream, until [DONE]. */
