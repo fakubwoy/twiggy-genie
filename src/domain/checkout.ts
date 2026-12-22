@@ -86,7 +86,7 @@ export async function placeOrder(db: Db, user: User, input: PlaceOrderInput, now
       throw new DomainError("CONFIRMATION_EXPIRED", "That confirmation id has expired. Call preview_order again.");
     }
 
-    const cart = await loadCart(tx, user.id);
+    const cart = await loadCart(tx, user.id, { lock: true }); // no cart change can slip in before the order is written
     assertCartOrderable(user, cart);
     if (cartHash(cart, user.address) !== conf.cartHash) {
       throw new DomainError(

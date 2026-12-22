@@ -15,6 +15,7 @@
     "db:migrate": "node scripts/migrate.mjs",
     "db:seed": "tsx scripts/seed.ts",
     "mcp:smoke": "tsx scripts/mcp-smoke.ts",
+    "race:check": "tsx scripts/race-check.ts",
     "evals": "tsx scripts/evals.ts"
   },
   "dependencies": {

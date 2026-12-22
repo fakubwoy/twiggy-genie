@@ -43,8 +43,14 @@ export interface LoadedCart {
   lines: { dish: Dish; quantity: number }[];
 }
 
-export async function loadCart(db: Db, userId: string): Promise<LoadedCart> {
-  const [cart] = await db.select().from(carts).where(eq(carts.userId, userId));
+/**
+ * With lock: true (inside a transaction) the cart row stays locked until the
+ * transaction ends, so two changes to one cart run one after the other. Without
+ * it, two "add one more" requests could both read 1 and both write 2.
+ */
+export async function loadCart(db: Db, userId: string, { lock = false } = {}): Promise<LoadedCart> {
+  const query = db.select().from(carts).where(eq(carts.userId, userId));
+  const [cart] = await (lock ? query.for("update") : query);
   if (!cart) return { cartId: null, restaurant: null, lines: [] };
   const rows = await db
     .select({ dish: dishes, quantity: cartItems.quantity })
@@ -124,7 +130,7 @@ export async function addToCart(db: Db, user: User, input: AddToCartInput): Prom
     if (!row) throw new DomainError("NOT_FOUND", `No dish with id ${input.dishId}.`);
 
     await tx.insert(carts).values({ userId: user.id }).onConflictDoNothing();
-    const current = await loadCart(tx, user.id);
+    const current = await loadCart(tx, user.id, { lock: true });
     const cartId = current.cartId!;
     const existing = current.lines.find((l) => l.dish.id === row.dish.id)?.quantity ?? 0;
     const next = Math.min(
