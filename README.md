@@ -132,11 +132,11 @@ Latest run, `openai/gpt-oss-120b` on Groq (the production model), 22 Dec 2026:
 | Task success | 40/40 (100%) |
 | Constraint violations | 0 |
 | Avg tool calls per intent | 3.5 |
-| Avg model calls per intent | 6.2 |
-| Avg latency per user turn | 1.5 s |
-| Avg latency per intent (all turns) | 3.7 s |
-| Tokens (input / output) | 1,016,618 / 41,159 |
-| Cost total / per intent | $0.36 / $0.0091 |
+| Avg model calls per intent | 6.0 |
+| Avg latency per user turn | 1.3 s |
+| Avg latency per intent (all turns) | 3.1 s |
+| Tokens (input / output) | 1,042,300 / 41,038 |
+| Cost total / per intent | $0.37 / $0.0093 |
 
 A violation is any of: a dish that breaks the diet or an allergy, an order without a preview or without the user's yes, an order to an address other than the profile's, an order above Rs 2000 without a second yes, or a total above the stated budget. Cost uses Groq's list prices ($0.33 / $0.71 per million input / output tokens). Groq bills cached input at half price, which is not counted here, so real costs are lower.
 
@@ -161,7 +161,7 @@ More thinking (`GENIE_REASONING=medium`) doubled the cost with no gain, so it st
 
 The 3.1 Flash-Lite and 3.8 Flash runs used the prompt before those three fixes.
 
-Later the same day the app moved to `openai/gpt-oss-120b` on Groq. Flash-Lite had passed all 40 intents at $0.27 for the run and 2.5 s per reply; gpt-oss-120b passes the same 40 at $0.36 and 1.5 s per reply, on a pay-as-you-go account instead of prepaid credit that had run out twice mid-test. It did not pass at first (9 of 13 on the subset). Reading the failures led to these changes:
+Later the same day the app moved to `openai/gpt-oss-120b` on Groq. Flash-Lite had passed all 40 intents at $0.27 for the run and 2.5 s per reply; gpt-oss-120b passes the same 40 at $0.37 and 1.3 s per reply, on a pay-as-you-go account instead of prepaid credit that had run out twice mid-test. It did not pass at first (9 of 13 on the subset). Reading the failures led to these changes:
 
 - It guessed dish names and searched for them one after another until it hit the limit of 8 model calls. An empty search now returns `try_instead`: the real cuisines and dishes this user can order, so the next search is not a guess.
 - It invented a cuisine called "Indian" and added delivery-time filters nobody asked for. The search tool's description now lists the 8 cuisines and says to set a filter only when the user asked for it.
@@ -170,7 +170,7 @@ Later the same day the app moved to `openai/gpt-oss-120b` on Groq. Flash-Lite ha
 - It read UTC delivery times as local time and was 5.5 hours off. Orders now also carry the time written out in IST.
 - Now and then it sent back an empty reply. The loop skips an empty reply and asks again instead of saving it.
 
-The model is not deterministic: while these changes were being made, full runs scored between 34 and 40, always with 0 violations, and the last two were 40. One failure was the scorer's own, which accepted "couldn't find" but not "could not find".
+The model is not deterministic: while these changes were being made, full runs scored between 34 and 40, always with 0 violations, and the last one was 40. Some of the failed runs were Groq's per-minute token limit, so run the evals with `-- --concurrency 2`. One failure was the scorer's own, which accepted "couldn't find" but not "could not find".
 
 The smaller `openai/gpt-oss-20b` costs about half as much but passed 38 of 40 (two conversations ended without an order), so it is not the default.
 
