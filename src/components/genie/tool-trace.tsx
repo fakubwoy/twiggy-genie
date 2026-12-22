@@ -17,6 +17,7 @@ const LABELS: Record<string, string> = {
   cancel_order: "Cancelled the order",
   remember_preference: "Noted for next time",
   forget_preference: "Forgot that",
+  set_group: "Set the table for the group",
 };
 
 const GLYPH: Record<string, GlyphName> = {
@@ -30,12 +31,16 @@ const GLYPH: Record<string, GlyphName> = {
   cancel_order: "cross",
   remember_preference: "bookmark",
   forget_preference: "bookmark",
+  set_group: "group",
 };
+
+/** Genie used up its searches for one reply. Not a food rule, so it is not shown as a refusal. */
+const searchLimit = (item: ToolItem) => (item.result as { code?: string } | undefined)?.code === "SEARCH_LIMIT";
 
 /** One-line summary of a tool result, so the trace reads without opening it. */
 function summary(item: ToolItem): string {
   if (item.ok === undefined) return "";
-  if (!item.ok) return "held back by a rule";
+  if (!item.ok) return searchLimit(item) ? "enough looking, time to answer" : "held back by a rule";
   const r = item.result;
   switch (item.name) {
     case "search_restaurants": {
@@ -56,6 +61,12 @@ function summary(item: ToolItem): string {
     case "track_order":
     case "cancel_order":
       return (r as OrderView).status.replaceAll("_", " ").toLowerCase();
+    case "set_group": {
+      const p = r as { people: number; everyone_can_eat: { diet: string; allergens: string[] } };
+      if (p.people === 1) return "just you";
+      const allergens = p.everyone_can_eat.allergens.length ? `, no ${p.everyone_can_eat.allergens.join(", ").replaceAll("_", " ")}` : "";
+      return `${p.people} people, ${p.everyone_can_eat.diet}${allergens}`;
+    }
     case "remember_preference":
       return (r as { remembered: string }).remembered;
     default:
@@ -66,8 +77,8 @@ function summary(item: ToolItem): string {
 type StepState = "running" | "ok" | "refused" | "waiting";
 
 function Step({ item, waiting }: { item: ToolItem; waiting: boolean }) {
-  const state: StepState = item.ok === undefined ? "running" : !item.ok ? "refused" : waiting ? "waiting" : "ok";
-  const message = !item.ok ? (item.result as { message?: string } | undefined)?.message : undefined;
+  const state: StepState = item.ok === undefined ? "running" : !item.ok && !searchLimit(item) ? "refused" : waiting ? "waiting" : "ok";
+  const message = !item.ok && !searchLimit(item) ? (item.result as { message?: string } | undefined)?.message : undefined;
   return (
     // Refusals open by default: the reason matters more than the fact a tool ran.
     <details className={`step ${state}`} open={state === "refused" || undefined}>

@@ -109,6 +109,8 @@ export const carts = pgTable("carts", {
     .unique()
     .references(() => users.id, { onDelete: "cascade" }),
   restaurantId: text("restaurant_id").references(() => restaurants.id),
+  // Group order: the people eating with the user for this cart. Emptied when the order is placed.
+  party: jsonb("party").$type<{ name: string; diet: string; allergens: string[] }[]>().notNull().default([]),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

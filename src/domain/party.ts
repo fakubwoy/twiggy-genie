@@ -1,0 +1,81 @@
+import { eq } from "drizzle-orm";
+import { z } from "zod";
+import { carts, type User } from "@/db/schema";
+import type { Db } from "@/db/types";
+import { normalizeAllergens } from "./diet";
+import { sanitizeText } from "./untrusted";
+import { dietSchema } from "./users";
+
+/**
+ * Group orders. The user tells Genie who is eating with them ("Riya is Jain,
+ * Sam is allergic to peanuts") and the cart becomes a shared order: every dish
+ * must suit everyone at the table. In code that is one idea: build a combined
+ * profile (the strictest diet, all allergies together) and run the normal
+ * guardrails with it. A group can therefore only ADD restrictions to the
+ * user's own profile, never remove one.
+ */
+
+export const guestSchema = z.object({
+  name: z.string().trim().min(1).max(40).describe("First name, or a label such as 'Guest 2'"),
+  diet: dietSchema.default("nonveg").describe("nonveg means no diet restriction"),
+  allergens: z.array(z.string().max(40)).max(10).default([]),
+});
+export type Guest = z.infer<typeof guestSchema>;
+
+export const MAX_GUESTS = 10;
+
+// From least to most restrictive. Each diet allows a subset of the one before it.
+const STRICTNESS: User["diet"][] = ["nonveg", "eggetarian", "veg", "jain"];
+
+export interface PartyView {
+  guests: Guest[];
+  people: number; // guests plus the user
+  everyone_can_eat: { diet: User["diet"]; allergens: string[] };
+}
+
+/** The profile the guardrails use for a group: the strictest diet and every allergy at the table. */
+export function combinedProfile<P extends { diet: User["diet"]; allergens: string[] }>(user: P, guests: Guest[]): P {
+  const diets = [user.diet, ...guests.map((g) => g.diet)];
+  const diet = diets.reduce((a, b) => (STRICTNESS.indexOf(b) > STRICTNESS.indexOf(a) ? b : a));
+  const allergens = [...new Set([...user.allergens, ...guests.flatMap((g) => g.allergens)])].sort();
+  return { ...user, diet, allergens };
+}
+
+function view(user: User, guests: Guest[]): PartyView {
+  const { diet, allergens } = combinedProfile(user, guests);
+  return { guests, people: guests.length + 1, everyone_can_eat: { diet, allergens } };
+}
+
+export async function getParty(db: Db, user: User): Promise<PartyView> {
+  const [cart] = await db.select({ party: carts.party }).from(carts).where(eq(carts.userId, user.id));
+  return view(user, (cart?.party ?? []) as Guest[]);
+}
+
+/** Replaces the group for the user's current cart. An empty list ends the group order. */
+export async function setParty(db: Db, user: User, input: Guest[]): Promise<PartyView> {
+  const guests = input.slice(0, MAX_GUESTS).map((g) => ({
+    name: sanitizeText(g.name).slice(0, 40),
+    diet: g.diet,
+    allergens: normalizeAllergens(g.allergens),
+  }));
+  await db
+    .insert(carts)
+    .values({ userId: user.id, party: guests })
+    .onConflictDoUpdate({ target: carts.userId, set: { party: guests, updatedAt: new Date() } });
+  return view(user, guests);
+}
+
+/** The user as the tools should see them right now: their own profile, tightened by any group. */
+export async function userWithParty(db: Db, user: User): Promise<User> {
+  return combinedProfile(user, (await getParty(db, user)).guests);
+}
+
+/** One line for Genie's instructions, or an empty string when the user is ordering alone. */
+export function partyForPrompt(party: PartyView): string {
+  if (party.guests.length === 0) return "";
+  const who = party.guests
+    .map((g) => `${g.name} (${g.diet === "nonveg" ? "eats everything" : g.diet}${g.allergens.length ? `, allergic to ${g.allergens.join(", ")}` : ""})`)
+    .join("; ");
+  const { diet, allergens } = party.everyone_can_eat;
+  return `Group order for ${party.people} people: the user plus ${who}. Every dish must suit everyone, so the app now enforces diet ${diet} and allergens ${allergens.length ? allergens.join(", ") : "none"} for this cart. Each person's share is the total divided by ${party.people}.`;
+}

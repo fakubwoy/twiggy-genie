@@ -4,11 +4,14 @@ import { useEffect, useRef, useState } from "react";
 import type { GenieEvent } from "@/agent/genie";
 import type { TranscriptItem } from "@/agent/transcript";
 import type { Usual } from "@/domain/memory";
+import type { Moment } from "@/domain/moment";
+import type { PartyView } from "@/domain/party";
 import type { CartView, OrderPreview, OrderView, SearchResult } from "@/domain/views";
 import type { PublicUser } from "@/lib/current-user";
 import { Chai, Chilli, Curry, DishArt, Handi, Jamun, Samosa } from "../food-art";
 import { BagIcon, LampIcon, SendIcon } from "../icons";
 import { DishShelf, shelfDishes } from "./dish-shelf";
+import { MicButton } from "./mic-button";
 import { Markdown } from "./markdown";
 import { STAGE_TEXT, SidePanel, type RuleFlash } from "./side-panel";
 import { PreviewCard, Steps, type PreviewStatus, type ToolItem } from "./tool-trace";
@@ -108,6 +111,8 @@ export function GenieChat({ user, craving = "" }: { user: PublicUser; craving?: 
   const [error, setError] = useState<{ message: string; retry: string } | null>(null);
   const [announce, setAnnounce] = useState("");
   const [usual, setUsual] = useState<Usual | null>(null);
+  const [moment, setMoment] = useState<Moment | null>(null);
+  const [party, setParty] = useState<PartyView | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const composer = useRef<HTMLTextAreaElement>(null);
   const sheet = useRef<HTMLDialogElement>(null);
@@ -139,6 +144,14 @@ export function GenieChat({ user, craving = "" }: { user: PublicUser; craving?: 
     fetch("/api/me/memory")
       .then((r) => (r.ok ? r.json() : null))
       .then((d: { usuals: Usual[] } | null) => setUsual(d?.usuals[0] ?? null));
+    // A group order in progress, so the side panel can show who is at the table.
+    fetch("/api/me/party")
+      .then((r) => (r.ok ? r.json() : null))
+      .then(setParty);
+    // Time of day and weather in the user's city, for ideas that fit right now.
+    fetch("/api/moment")
+      .then((r) => (r.ok ? r.json() : null))
+      .then(setMoment);
     // Bring back an order that is still on its way, so tracking survives a reload.
     fetch("/api/orders?limit=1")
       .then((r) => (r.ok ? r.json() : null))
@@ -213,6 +226,7 @@ export function GenieChat({ user, craving = "" }: { user: PublicUser; craving?: 
       if (rule) setFlash((f) => ({ rule, n: (f?.n ?? 0) + 1 }));
       if (!e.ok) return;
       if (e.name === "add_to_cart" || e.name === "view_cart") setCart(e.result as CartView);
+      if (e.name === "set_group") setParty(e.result as PartyView);
       if (["place_order", "track_order", "cancel_order"].includes(e.name)) {
         const placed = e.result as OrderView;
         spokenStatus.current = placed.status;
@@ -222,6 +236,7 @@ export function GenieChat({ user, craving = "" }: { user: PublicUser; craving?: 
         setCelebrate(true);
         setAnnounce("Order placed");
         refreshCart(); // the cart is emptied once the order is placed
+        setParty(null); // and the group ends with it
       }
     } else if (e.type === "error") {
       setError({ message: e.message, retry: "" });
@@ -318,7 +333,7 @@ export function GenieChat({ user, craving = "" }: { user: PublicUser; craving?: 
                   <Samosa size={52} className="bob" style={{ "--i": 2 } as React.CSSProperties} />
                 </div>
                 <h2>Hi{user.name ? ` ${user.name}` : ""}, what are you craving?</h2>
-                <p className="hint">I know your food rules. Ask in English or Hinglish.</p>
+                <p className="hint">{moment ? `${moment.line} ` : ""}I know your food rules. Type or speak, in English or Hinglish.</p>
                 <div className="suggestions">
                   {usual && (
                     <button className="chip-button usual" onClick={() => send("Order my usual")}>
@@ -326,7 +341,13 @@ export function GenieChat({ user, craving = "" }: { user: PublicUser; craving?: 
                       My usual: {usual.name}
                     </button>
                   )}
-                  {SUGGESTIONS.map(({ text, Art }, i) => (
+                  {moment?.ideas.map(({ text, art }) => (
+                    <button key={text} className="chip-button" onClick={() => send(text)}>
+                      <DishArt name={art} size={22} />
+                      {text}
+                    </button>
+                  ))}
+                  {SUGGESTIONS.slice(0, moment ? 2 : 4).map(({ text, Art }, i) => (
                     <button key={text} className="chip-button" style={{ "--i": i } as React.CSSProperties} onClick={() => send(text)}>
                       <Art size={22} steam={false} />
                       {text}
@@ -429,13 +450,14 @@ export function GenieChat({ user, craving = "" }: { user: PublicUser; craving?: 
             maxLength={1000}
             aria-label="Message Genie"
           />
+          <MicButton disabled={busy} onText={setInput} />
           <button className="send" disabled={busy || !input.trim()} aria-label="Send">
             <SendIcon />
           </button>
         </form>
       </section>
 
-      <SidePanel user={user} cart={cart} order={order} celebrate={celebrate} flash={flash} busy={busy} onSay={send} />
+      <SidePanel user={user} cart={cart} order={order} celebrate={celebrate} flash={flash} busy={busy} onSay={send} party={party} />
 
       {/* Mobile: the same panel as a bottom sheet. Clicking the backdrop closes it. */}
       <dialog
@@ -447,7 +469,7 @@ export function GenieChat({ user, craving = "" }: { user: PublicUser; craving?: 
         }}
       >
         <button className="sheet-close" aria-label="Close" onClick={() => sheet.current?.close()} />
-        <SidePanel user={user} cart={cart} order={order} celebrate={celebrate} flash={flash} busy={busy} onSay={send} />
+        <SidePanel user={user} cart={cart} order={order} celebrate={celebrate} flash={flash} busy={busy} onSay={send} party={party} />
       </dialog>
 
       <p className="sr-only" aria-live="assertive">

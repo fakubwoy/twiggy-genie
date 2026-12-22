@@ -163,5 +163,5 @@ export async function addToCart(db: Db, user: User, input: AddToCartInput): Prom
 
 export async function clearCart(db: Db, cartId: string): Promise<void> {
   await db.delete(cartItems).where(eq(cartItems.cartId, cartId));
-  await db.update(carts).set({ restaurantId: null, updatedAt: new Date() }).where(eq(carts.id, cartId));
+  await db.update(carts).set({ restaurantId: null, party: [], updatedAt: new Date() }).where(eq(carts.id, cartId));
 }

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { PartyView } from "@/domain/party";
 import type { CartView, OrderView } from "@/domain/views";
 import type { PublicUser } from "@/lib/current-user";
 import { Chai, DeliveredBag, DishArt, Handi, Plate, Scooter, SpiceBurst } from "../food-art";
@@ -27,7 +28,17 @@ function Roll({ value }: { value: string | number }) {
   );
 }
 
-export function CartPanel({ cart, busy, onSay }: { cart: CartView | null; busy: boolean; onSay: (message: string) => void }) {
+export function CartPanel({
+  cart,
+  busy,
+  onSay,
+  party,
+}: {
+  cart: CartView | null;
+  busy: boolean;
+  onSay: (message: string) => void;
+  party: PartyView | null;
+}) {
   const empty = !cart || cart.items.length === 0;
   return (
     <section className="panel" aria-label="Cart">
@@ -69,6 +80,11 @@ export function CartPanel({ cart, busy, onSay }: { cart: CartView | null; busy: 
               Rs <Roll value={cart.total} />
             </span>
           </div>
+          {party && party.people > 1 && (
+            <p className="split">
+              <Glyph name="group" /> Split {party.people} ways: Rs {Math.ceil(cart.total / party.people)} each
+            </p>
+          )}
           {/* The next step is always one click away; Genie still shows the bill and waits for a yes. */}
           <button className="button checkout" disabled={busy} onClick={() => onSay("Checkout")}>
             Checkout
@@ -177,10 +193,11 @@ function StageArt({ status }: { status: string }) {
   return <DeliveredBag size={64} />;
 }
 
-export function RulesPanel({ user, flash }: { user: PublicUser; flash: RuleFlash }) {
+export function RulesPanel({ user, flash, party }: { user: PublicUser; flash: RuleFlash; party: PartyView | null }) {
   // Remounting the flashed rule (new key) replays its background highlight.
   const key = (rule: "diet" | "allergen") => (flash?.rule === rule ? `${rule}-${flash.n}` : rule);
   const cls = (rule: "diet" | "allergen") => (flash?.rule === rule ? "flash" : undefined);
+  const group = party !== null && party.guests.length > 0;
   return (
     <section className="panel" aria-label="Your food rules">
       <h2>Genie always respects</h2>
@@ -193,6 +210,21 @@ export function RulesPanel({ user, flash }: { user: PublicUser; flash: RuleFlash
           <Glyph name="shield" />
           {user.allergens.length ? `No ${user.allergens.join(", ").replaceAll("_", " ")}` : "No allergies set"}
         </li>
+        {group && (
+          <li className="group-rule">
+            <Glyph name="group" />
+            <span>
+              Group of {party!.people}: everyone can eat it
+              <small>
+                {party!.guests.map((g) => g.name).join(", ")} with you. {DIET[party!.everyone_can_eat.diet]}
+                {party!.everyone_can_eat.allergens.length
+                  ? `, no ${party!.everyone_can_eat.allergens.join(", ").replaceAll("_", " ")}`
+                  : ""}
+                .
+              </small>
+            </span>
+          </li>
+        )}
         <li>
           <Glyph name="rupee" />
           {user.default_budget ? `Budget Rs ${user.default_budget}` : "No default budget"}
@@ -218,12 +250,13 @@ export function SidePanel(props: {
   flash: RuleFlash;
   busy: boolean;
   onSay: (message: string) => void;
+  party: PartyView | null;
 }) {
   return (
     <aside className="side">
       {props.order && <OrderPanel order={props.order} celebrate={props.celebrate} busy={props.busy} onSay={props.onSay} />}
-      <CartPanel cart={props.cart} busy={props.busy} onSay={props.onSay} />
-      <RulesPanel user={props.user} flash={props.flash} />
+      <CartPanel cart={props.cart} busy={props.busy} onSay={props.onSay} party={props.party} />
+      <RulesPanel user={props.user} flash={props.flash} party={props.party} />
     </aside>
   );
 }

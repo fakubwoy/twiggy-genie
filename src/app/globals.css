@@ -3101,3 +3101,66 @@ textarea:focus {
   background: var(--accent-soft);
   font-weight: 600;
 }
+
+/* ---------- Voice input ---------- */
+.mic {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  transition:
+    transform var(--d-press) var(--ease-out),
+    background var(--d-fast) ease;
+}
+.mic:active {
+  transform: scale(0.92);
+}
+.mic:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.mic.listening {
+  background: var(--chilli);
+  border-color: var(--chilli);
+  color: #fff;
+  animation: mic-pulse 1.4s ease-in-out infinite;
+}
+@keyframes mic-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--chilli) 45%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 7px transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mic.listening {
+    animation: none;
+  }
+}
+
+/* ---------- Group orders ---------- */
+.split {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin: 0.375rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+.rules .group-rule {
+  align-items: flex-start;
+}
+.rules .group-rule small {
+  display: block;
+  margin-top: 0.125rem;
+  color: var(--muted);
+  font-weight: 400;
+}
