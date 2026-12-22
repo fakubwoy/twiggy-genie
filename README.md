@@ -187,8 +187,24 @@ To keep eval costs down, check a change on a few intents first (`npm run evals -
 
 ## AI usage log
 
-This project was built with Claude Code as a coding assistant, as the contest rules allow. Farhaan Khan chose the stack, reviews every change before it is committed, and is responsible for all of the code.
+This project was built with Claude Code. It wrote nearly all of the code, tests and documentation in this repo, and ran the tests, evals and deploys. Farhaan Khan directed the work: approving the stack, having a large say in what the app does and how it should feel, choosing the hosting and the model provider, testing the app locally many times along the way, and deciding when each release went live.
 
-| Day | What the AI helped with | How it was verified |
-| --- | --- | --- |
-| Day 1 | Project scaffold, schema and migration, the domain layer (search, cart, checkout, orders, guardrails), auth, the MCP server and the tests. | 54 vitest tests (guardrails, confirmation id rule, lifecycle, MCP tools, real dataset), MCP Inspector CLI against `/mcp`, the smoke script, and curl checks of the auth routes. |
+| Day | What the AI did | What Farhaan decided or changed | How it was checked |
+| --- | --- | --- | --- |
+| 21 Dec, core | Scaffold, database schema, domain layer (search, cart, checkout, orders, guardrails), auth, MCP server, Genie agent, eval script | Approved the stack (Next.js, Postgres, Drizzle, the MCP SDK), shaped the functionality and the order of work | Unit tests on an in-process Postgres, MCP Inspector and a smoke script against `/mcp`, 40 eval intents scored from the database |
+| 21 Dec, interface | Chat, landing page, forms, food illustrations, dark theme | Rejected several versions: generic look and font, offset shadows that looked amateurish, a dark theme whose drawings looked inverted. Asked for custom illustrations and icons throughout | Screenshots at desktop and phone width, light and dark |
+| 21 Dec, model and hosting | Railway deploy, comparison of six models, live order tracking, preference memory | Railway for hosting. Keep the running cost low. Move from Gemini to Groq, for speed and cost, when the Gemini credit ran out (it turned out faster; a full eval run costs slightly more than on Flash-Lite) | Same eval intents on each model, checks on the live site |
+| 22 Dec | Voice, Hinglish, group orders, time and weather ideas | Build all four bonus items | 147 unit tests, 40 evals, headless browser runs, checks on the live site |
+
+### Mistakes the AI made, and what caught them
+
+- **A guest's allergy was dropped.** In a group order, "Sam is allergic to dairy" was saved as no allergies, because the tool's input had a silent default. Caught by a check on the live site after a deploy. Allergies are now required, and the app compares the list with the user's own words.
+- **Editing the profile could wipe allergies.** A default value filled in an empty list when the field was not sent. Fixed, with a regression test in `tests/profile.test.ts`.
+- **Orders went a few rupees over the stated budget**, because the delivery fee was left out. Caught by the evals. The limit is now enforced in code.
+- **Delivery times were 5.5 hours off**, because the model read UTC as local time. Caught by reading a test chat.
+- **The microphone was blocked by the app's own security header**, which was written before voice input existed. Caught by checking the headers before release.
+- **The eval scorer was wrong too.** It accepted "couldn't find" but not "could not find". Found by reading the failed transcript instead of trusting the score.
+
+### AI inside the product
+
+Genie runs on `openai/gpt-oss-120b` through Groq. What it may do is limited in code, not only in its instructions: see [ARCHITECTURE.md](ARCHITECTURE.md).
