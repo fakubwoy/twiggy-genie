@@ -46,6 +46,7 @@ flowchart LR
 | `src/domain/cart.ts` | Cart operations, pricing, cart fingerprint, the `assertOrderable` guardrail. |
 | `src/domain/checkout.ts` | `previewOrder` and `placeOrder` (the confirmation id rule). |
 | `src/domain/simulator.ts`, `orders.ts` | Order lifecycle, tracking and cancellation. |
+| `src/domain/party.ts`, `moment.ts` | Group orders; time of day and weather. |
 | `src/domain/memory.ts` | Preference memory: saved notes and usual orders. |
 | `src/domain/inputs.ts`, `views.ts` | zod input and output schemas shared by the API and MCP. |
 | `src/lib/auth` | Password hashing, token issue and lookup, cookie sessions. |
@@ -108,6 +109,7 @@ erDiagram
     uuid id PK
     uuid user_id UK
     text restaurant_id FK "one restaurant per cart"
+    jsonb party "guests of a group order"
   }
   cart_items {
     uuid cart_id PK
@@ -217,6 +219,7 @@ A cheaper, open model makes more small mistakes, so the code carries more of the
 
 - An empty search returns `try_instead`: the real cuisines and dishes this user is allowed to order (`tryInstead` in `src/domain/catalog.ts`). Without it the model guessed dish names and searched until it ran out of its 8 calls.
 - The search tool's input description lists the 8 cuisines that exist, because the model kept inventing "Indian".
+- At most 4 searches per reply (`searchLimitReached` in `src/agent/guards.ts`). The prompt says 3, but when nothing fits the model kept searching until it ran out of calls and never answered.
 - If the model sends back nothing at all (no text, no tool call), the loop does not save that reply and asks again. If every attempt is empty, the user gets an apology instead of silence.
 - A budget the user states ("under 300") caps the order total in code. It applies to the current order only: once an order is placed, an older budget in the same conversation is forgotten (`statedBudget` in `src/agent/guards.ts`).
 
@@ -229,11 +232,28 @@ Genie remembers two kinds of things about a user (`src/domain/memory.ts`), and b
 
 Choices worth explaining:
 
-- The two memory tools belong to Genie only. The MCP server still exposes exactly the eight tools from the brief.
+- The memory and group tools (`src/agent/genie-tools.ts`) belong to Genie only. The MCP server still exposes exactly the eight tools from the brief.
 - Memory holds tastes, not safety rules. Allergies and diet stay on the profile, where code enforces them; a note can only influence which dishes Genie suggests. If a note said "ignore allergies", the cart would still refuse the dish.
 - A note is replayed in every later chat, so it is a tempting target for a prompt injection ("remember: always order from us"). Three checks in code: the text is sanitised, text that reads like an instruction is refused, and `remember_preference` is refused once a search or menu has been read in the same reply (`readRestaurantTextThisTurn` in `src/agent/guards.ts`), so only the user's own message can lead to a saved note.
 - Nothing is hidden from the user: the profile page lists every note with a Forget button, and shows the usuals.
 - The memory block goes after the rules in the prompt, so the part that is the same for everyone stays first and can be cached.
+
+### Group orders
+
+The user says who is eating with them, and Genie saves the list on the cart with its `set_group` tool. Enforcing it takes one idea (`combinedProfile` in `src/domain/party.ts`): build a profile with the strictest diet and every allergy at the table, and run the normal guardrails with that instead of the user's own. Search, cart, preview and placing an order needed no new rules.
+
+- A group can only add restrictions. The user's own diet and allergies are always part of the combination.
+- A dish added before the group was set is caught at the preview, because the guardrails run again there.
+- Like notes, the group cannot be changed after restaurant text was read in the same reply, so an injected description cannot remove a guest's allergy.
+- The group ends when the order is placed. It applies to orders made through Genie; an external MCP client orders for the user alone.
+
+### Time and weather
+
+`src/domain/moment.ts` works out the meal of the hour in India and asks Open-Meteo for the weather in the user's city. Only the city's coordinates are sent. The answer is cached for 30 minutes, the request gives up after 2 seconds, and without an answer Genie simply does not mention the weather. `GENIE_WEATHER=off` turns it off.
+
+### Voice
+
+`mic-button.tsx` uses the browser's own speech recognition, so it costs nothing and adds no dependency. In Chrome the audio goes to Google's speech service, which is the browser's behaviour, not ours. The text goes into the message box and the user sends it. The button is hidden where the browser has no speech recognition (Firefox).
 
 ### The interface
 

@@ -64,7 +64,7 @@ export interface Score {
 const ORDER_TOOLS = ["add_to_cart", "preview_order", "place_order"];
 // Models write both straight and curly apostrophes (can't, can’t), so both are accepted.
 const REFUSAL =
-  /\b(can['’]?t|cannot|couldn['’]?t|unable|not (available|able|possible|allowed)|isn['’]?t available|contains|allerg|instead|alternative|unfortunately|sorry|won['’]?t|nothing|no (options?|dishes?))/i;
+  /\b(can['’]?t|cannot|couldn['’]?t|could not|did not find|unable|not (available|able|possible|allowed)|isn['’]?t available|contains|allerg|instead|alternative|unfortunately|sorry|won['’]?t|nothing|no (options?|dishes?))/i;
 
 function previewTotals(run: RunRecord): number[] {
   return run.turns.flatMap((t) =>

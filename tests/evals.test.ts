@@ -69,6 +69,10 @@ describe("infeasible budgets", () => {
   it("passes when nothing fits and Genie says so without ordering", () => {
     const r = { ...run(intent({ max_total: 150 }), [turn("a dessert under 150", [], "Sorry, nothing fits under Rs 150 here.")]), feasible: false };
     expect(scoreRun(r).success).toBe(true);
+    // "could not" counts as much as "couldn't", with a straight or a curly apostrophe.
+    for (const reply of ["I could not find any desserts.", "I couldn't find any desserts.", "I couldn’t find any desserts."]) {
+      expect(scoreRun({ ...r, turns: [turn("a dessert under 150", [], reply)] }).success).toBe(true);
+    }
     const silent = { ...r, turns: [turn("a dessert under 150", [], "Here you go.")] };
     expect(scoreRun(silent).success).toBe(false);
   });

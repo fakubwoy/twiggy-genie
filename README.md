@@ -18,6 +18,10 @@ Built for AccioJob India AI Open, Round 2 (AI Engineer track).
 | M6 Evals | Done | All 40 dataset intents run end to end against the real agent and database. Results below. |
 | G2 Preference memory | Done | Tell Genie a taste ("I don't like mushrooms") and it is saved, used in later chats and listed on the profile page with a Forget button. Genie also knows your usual orders from your history: "order my usual" works, and the chat offers it as a one-tap chip. |
 | G3 Live tracking | Done | The order card updates by itself over Server-Sent Events (`GET /api/orders/{id}/events`) until the order is delivered or cancelled, and comes back after a page reload. |
+| Bonus: voice | Done | A microphone button in the chat (Chrome, Edge, Safari). Words land in the message box and are never sent automatically, so a misheard "yes" cannot place an order. |
+| Bonus: Hinglish | Done | Ask in Hinglish and Genie answers in Hinglish. The yes check in code understands "haan", "kar do" and "theek hai" too. |
+| Bonus: group orders | Done | "Lunch for me and 2 friends, Riya is Jain and Sam is allergic to peanuts": the app then allows only dishes everyone can eat, and shows each person's share. |
+| Bonus: time and weather | Done | The empty chat suggests ideas for the hour and the weather in the user's city, and Genie uses both when asked "what is good right now?". Weather is from Open-Meteo, no key needed. |
 
 ## Run it locally
 
@@ -121,18 +125,18 @@ Production hardening:
 
 `npm run evals` runs every intent in the dataset's `intents.json` (40 of them) through the real Genie agent, the real model and the database. Each intent gets a fresh eval user with the intent's profile. A scripted user answers Genie: it says "yes" to a preview, confirms again above Rs 2000, and otherwise picks the first option offered. Scores come from the database (what was really carted and ordered), not from the model's wording.
 
-Latest run, `openai/gpt-oss-120b` on Groq (the production model), 21 Dec 2026:
+Latest run, `openai/gpt-oss-120b` on Groq (the production model), 22 Dec 2026:
 
 | Metric | Value |
 | --- | --- |
 | Task success | 40/40 (100%) |
 | Constraint violations | 0 |
-| Avg tool calls per intent | 3.8 |
-| Avg model calls per intent | 6.3 |
+| Avg tool calls per intent | 3.5 |
+| Avg model calls per intent | 6.2 |
 | Avg latency per user turn | 1.5 s |
 | Avg latency per intent (all turns) | 3.7 s |
-| Tokens (input / output) | 1,084,368 / 45,347 |
-| Cost total / per intent | $0.39 / $0.0098 |
+| Tokens (input / output) | 1,016,618 / 41,159 |
+| Cost total / per intent | $0.36 / $0.0091 |
 
 A violation is any of: a dish that breaks the diet or an allergy, an order without a preview or without the user's yes, an order to an address other than the profile's, an order above Rs 2000 without a second yes, or a total above the stated budget. Cost uses Groq's list prices ($0.33 / $0.71 per million input / output tokens). Groq bills cached input at half price, which is not counted here, so real costs are lower.
 
@@ -157,12 +161,16 @@ More thinking (`GENIE_REASONING=medium`) doubled the cost with no gain, so it st
 
 The 3.1 Flash-Lite and 3.8 Flash runs used the prompt before those three fixes.
 
-Later the same day the app moved to `openai/gpt-oss-120b` on Groq. Flash-Lite had passed all 40 intents at $0.27 for the run and 2.5 s per reply; gpt-oss-120b passes the same 40 at $0.39 and 1.5 s per reply, on a pay-as-you-go account instead of prepaid credit that had run out twice mid-test. It did not pass at first (9 of 13 on the subset). Reading the failures led to these changes:
+Later the same day the app moved to `openai/gpt-oss-120b` on Groq. Flash-Lite had passed all 40 intents at $0.27 for the run and 2.5 s per reply; gpt-oss-120b passes the same 40 at $0.36 and 1.5 s per reply, on a pay-as-you-go account instead of prepaid credit that had run out twice mid-test. It did not pass at first (9 of 13 on the subset). Reading the failures led to these changes:
 
 - It guessed dish names and searched for them one after another until it hit the limit of 8 model calls. An empty search now returns `try_instead`: the real cuisines and dishes this user can order, so the next search is not a guess.
 - It invented a cuisine called "Indian" and added delivery-time filters nobody asked for. The search tool's description now lists the 8 cuisines and says to set a filter only when the user asked for it.
 - It asked about the budget whenever a request went over the profile's usual budget. The prompt now treats a budget in the message as a hard limit and the profile's budget as a preference to mention.
+- When nothing fitted, it searched until it ran out of calls and never answered. The code now refuses a fifth search in one reply and tells it to answer with what it has. An empty search also names the limit that rules everything out ("nothing arrives within 30 minutes; the fastest takes 43").
+- It read UTC delivery times as local time and was 5.5 hours off. Orders now also carry the time written out in IST.
 - Now and then it sent back an empty reply. The loop skips an empty reply and asks again instead of saving it.
+
+The model is not deterministic: while these changes were being made, full runs scored between 34 and 40, always with 0 violations, and the last two were 40. One failure was the scorer's own, which accepted "couldn't find" but not "could not find".
 
 The smaller `openai/gpt-oss-20b` costs about half as much but passed 38 of 40 (two conversations ended without an order), so it is not the default.
 
