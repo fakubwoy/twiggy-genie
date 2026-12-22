@@ -1,11 +1,12 @@
 import { z } from "zod";
 import { forgetNote, rememberNote } from "@/domain/memory";
+import { guestSchema, MAX_GUESTS, setParty } from "@/domain/party";
 import type { TwiggyTool } from "@/tools/twiggy-tools";
 
 /**
- * Genie's two memory tools. They are not in the Twiggy tool list on purpose:
- * the MCP server exposes exactly the eight commerce tools from the brief, and
- * memory is a feature of the Genie chat only.
+ * Tools only Genie has: two for preference memory and one for group orders.
+ * They are not in the Twiggy tool list on purpose: the MCP server exposes
+ * exactly the eight commerce tools from the brief.
  */
 
 const rememberInput = z.object({
@@ -35,4 +36,18 @@ const forget: TwiggyTool<typeof forgetInput> = {
   run: ({ db, user }, args) => forgetNote(db, user, args.note_id),
 };
 
-export const MEMORY_TOOLS = [remember, forget] as unknown as TwiggyTool[];
+const groupInput = z.object({
+  guests: z.array(guestSchema).max(MAX_GUESTS).describe("Everyone eating EXCEPT the user. An empty list ends the group order."),
+});
+
+const setGroup: TwiggyTool<typeof groupInput> = {
+  name: "set_group",
+  title: "Set the group for this order",
+  description:
+    "Call when the user says this order is for several people, before searching. List every other person with their diet and allergies as the user stated them (no restriction mentioned = diet nonveg, no allergens). From then on the app only allows dishes that everyone can eat, and returns how many people share the bill. Send the full list each time; an empty list goes back to ordering for the user alone.",
+  input: groupInput,
+  output: z.object({ people: z.number() }),
+  run: ({ db, user }, args) => setParty(db, user, args.guests),
+};
+
+export const GENIE_ONLY_TOOLS = [remember, forget, setGroup] as unknown as TwiggyTool[];

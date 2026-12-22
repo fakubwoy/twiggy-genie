@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isExplicitYes, placeOrderBlock, statedBudget } from "@/agent/guards";
+import { isExplicitYes, MAX_SEARCHES, placeOrderBlock, searchLimitReached, statedBudget } from "@/agent/guards";
 import type { ChatMessage } from "@/agent/llm";
 
 describe("isExplicitYes", () => {
@@ -95,5 +95,21 @@ describe("statedBudget", () => {
     expect(statedBudget([...placed, user("now a dessert under 150")])).toBe(150);
     // A place_order that was refused does not clear it.
     expect(statedBudget([user("under 400"), call("p2", "place_order"), fail("p2"), user("yes")])).toBe(400);
+  });
+});
+
+describe("searchLimitReached", () => {
+  const searches = (n: number, prefix = "s") =>
+    Array.from({ length: n }, (_, i) => [call(`${prefix}${i}`, "search_restaurants"), ok(`${prefix}${i}`)]).flat();
+
+  it("allows searches up to the limit, then stops them", () => {
+    expect(searchLimitReached([user("a dessert"), ...searches(MAX_SEARCHES - 1)])).toBe(false);
+    expect(searchLimitReached([user("a dessert"), ...searches(MAX_SEARCHES)])).toBe(true);
+  });
+
+  it("starts again with the next message, and ignores other tools and the call being checked", () => {
+    expect(searchLimitReached([user("a dessert"), ...searches(MAX_SEARCHES), said("none, sorry"), user("a snack")])).toBe(false);
+    expect(searchLimitReached([user("hi"), ...searches(MAX_SEARCHES - 1), call("c", "view_cart"), ok("c")])).toBe(false);
+    expect(searchLimitReached([user("hi"), ...searches(MAX_SEARCHES - 1), call("last", "search_restaurants")])).toBe(false);
   });
 });

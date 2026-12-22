@@ -92,6 +92,24 @@ export function statedBudget(history: ChatMessage[]): number | null {
   return null;
 }
 
+/** The prompt asks for at most 3 searches per reply; the code allows one more, then refuses. */
+export const MAX_SEARCHES = 4;
+
+/**
+ * True when Genie has used up its searches for this reply. When nothing fits
+ * (a dessert in a city with no dessert places) the model tends to keep trying
+ * until it runs out of calls and never answers; this makes it stop and answer.
+ */
+export function searchLimitReached(history: ChatMessage[]): boolean {
+  const lastUser = history.findLastIndex((m) => m.role === "user");
+  const thisTurn = history.slice(lastUser + 1);
+  const searches = thisTurn.flatMap((m) =>
+    m.role === "assistant" ? (m.tool_calls ?? []).filter((c) => c.function.name === "search_restaurants").map((c) => c.id) : [],
+  );
+  // Only finished searches count: the call being checked is in the history but has no result yet.
+  return thisTurn.filter((m) => m.role === "tool" && searches.includes(m.tool_call_id)).length >= MAX_SEARCHES;
+}
+
 /**
  * True when a search or menu result (restaurant-supplied text) has been read
  * since the user's latest message. Used to stop a prompt injection in that

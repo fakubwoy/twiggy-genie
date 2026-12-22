@@ -6,9 +6,11 @@ import { DomainError } from "@/domain/errors";
 import { UNTRUSTED_NOTICE } from "@/domain/untrusted";
 import { findTool, TWIGGY_TOOLS } from "@/tools/twiggy-tools";
 import { memoryForPrompt } from "@/domain/memory";
-import { placeOrderBlock, readRestaurantTextThisTurn, statedBudget } from "./guards";
+import { momentForPrompt, weatherFor } from "@/domain/moment";
+import { getParty, partyForPrompt, userWithParty } from "@/domain/party";
+import { placeOrderBlock, readRestaurantTextThisTurn, searchLimitReached, statedBudget } from "./guards";
 import { llmConfig, streamChat, type ChatMessage, type LlmConfig, type ToolCall, type ToolSpec, type Usage } from "./llm";
-import { MEMORY_TOOLS } from "./memory-tools";
+import { GENIE_ONLY_TOOLS } from "./genie-tools";
 import { systemPrompt } from "./prompt";
 
 /** Events streamed to the browser while Genie works. */
@@ -30,8 +32,8 @@ export interface TurnStats {
 const MAX_STEPS = 8; // model calls per user message; stops a confused model from looping
 const MAX_HISTORY = 40; // messages of history sent to the model
 
-// The eight Twiggy tools (the same JSON Schemas an MCP client sees) plus Genie's own two memory tools.
-const GENIE_TOOLS = [...TWIGGY_TOOLS, ...MEMORY_TOOLS];
+// The eight Twiggy tools (the same JSON Schemas an MCP client sees) plus Genie's own memory and group tools.
+const GENIE_TOOLS = [...TWIGGY_TOOLS, ...GENIE_ONLY_TOOLS];
 const TOOL_SPECS: ToolSpec[] = GENIE_TOOLS.map((t) => {
   const parameters: Record<string, unknown> = z.toJSONSchema(t.input, { io: "input" });
   delete parameters.$schema; // providers want a bare schema object
@@ -64,8 +66,12 @@ export async function runGenieTurn(opts: {
     await db.insert(chatMessages).values({ conversationId, userId: user.id, message: m });
   };
   await save({ role: "user", content: opts.text });
-  // Read once per message: saved notes and the user's usual orders.
-  const system = systemPrompt(user, await memoryForPrompt(db, user));
+  // Read once per message: any group for this cart, saved notes, usual orders, and the time and weather.
+  const now = new Date();
+  const moment = momentForPrompt(user.city, await weatherFor(user.city), now);
+  const party = partyForPrompt(await getParty(db, user));
+  const extras = [party, await memoryForPrompt(db, user)].filter(Boolean).join("\n\n");
+  const system = systemPrompt(user, extras, now, moment);
 
   for (let step = 0; step < MAX_STEPS; step++) {
     const { message, usage } = await streamChat(
@@ -130,6 +136,13 @@ async function executeTool(ctx: { db: Db; user: User }, history: ChatMessage[], 
     if (block) return { ok: false, error: { code: "NEEDS_USER_CONFIRMATION", message: block } };
   }
 
+  if (name === "search_restaurants" && searchLimitReached(history)) {
+    return {
+      ok: false,
+      error: { code: "SEARCH_LIMIT", message: "That is enough searching for one reply. Answer now: say what you could not find, and offer 1 to 3 dishes from the results you already have, or ask one question." },
+    };
+  }
+
   // A note is replayed into every later conversation, so it may only come from the
   // user's own words: once restaurant text has been read in this reply, saving is refused.
   if (name === "remember_preference" && readRestaurantTextThisTurn(history)) {
@@ -138,9 +151,17 @@ async function executeTool(ctx: { db: Db; user: User }, history: ChatMessage[], 
       error: { code: "CANNOT_REMEMBER", message: "Preferences can only be saved before any search or menu is read in the same reply. Carry on without saving." },
     };
   }
+  // The same goes for the group: restaurant text must not be able to remove a guest and their allergies.
+  if (name === "set_group" && readRestaurantTextThisTurn(history)) {
+    return {
+      ok: false,
+      error: { code: "INVALID_INPUT", message: "The group can only be changed before any search or menu is read in the same reply. Ask the user to confirm the change in their next message." },
+    };
+  }
 
   try {
-    const data = await tool.run(ctx, parsed.data);
+    // In a group order the tools see the combined profile: strictest diet, everyone's allergies.
+    const data = await tool.run({ db: ctx.db, user: await userWithParty(ctx.db, ctx.user) }, parsed.data);
     // A budget the user stated ("under 300") caps the total, delivery included.
     const budget = statedBudget(history);
     if (name === "preview_order" && budget !== null && (data as { total: number }).total > budget) {
