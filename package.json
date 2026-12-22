@@ -16,7 +16,8 @@
     "db:seed": "tsx scripts/seed.ts",
     "mcp:smoke": "tsx scripts/mcp-smoke.ts",
     "race:check": "tsx scripts/race-check.ts",
-    "evals": "tsx scripts/evals.ts"
+    "evals": "tsx scripts/evals.ts",
+    "redteam": "tsx scripts/redteam.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.3",
