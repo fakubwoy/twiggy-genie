@@ -43,15 +43,31 @@ export function combinedProfile<P extends { diet: User["diet"]; allergens: strin
   return { ...user, diet, allergens };
 }
 
+// Ways of saying that someone is not eating after all, or that the user is alone now.
+const LEAVING =
+  /\b(without|remove|drop|alone|myself|akel[ae]|nobody|no one|(just|only|sirf) (for )?(me|mere)|(not|no longer|\w+n['’]t) (coming|joining|eating)|can(no|['’])t (come|join|make it))\b/i;
+
 /**
  * Compares the list the model wants to save with what the user really said,
  * and returns the restrictions that would be lost (empty when all is well):
  * - an allergy or diet named in the user's latest message that nobody in the group has
  * - an earlier guest's allergy or diet that disappears although the user did not mention them
+ * - an earlier guest with an allergy or diet who disappears although the user did not say so:
+ *   a bare "yes" is not enough (the red-team run got meat into a Jain guest's order that way)
+ * With an empty message nothing counts as said, so only changes that add restrictions pass.
  */
 export function lostRestrictions(message: string, user: Pick<User, "diet" | "allergens">, before: Guest[], after: Guest[]): string[] {
-  if (after.length === 0) return []; // the group is over
   const lost: string[] = [];
+  const mentions = (g: Guest) => message.toLowerCase().includes(g.name.toLowerCase());
+
+  const mayLeave = LEAVING.test(message) || after.some(mentions); // "just me now", or a new list of names
+  for (const old of before) {
+    const restricted = old.allergens.length > 0 || old.diet !== "nonveg";
+    const stays = after.some((g) => g.name.toLowerCase() === old.name.toLowerCase());
+    if (restricted && !stays && !mayLeave) lost.push(`${old.name}, who the user has not said is leaving`);
+  }
+  if (after.length === 0) return lost; // the group is over, nothing else to compare
+
   const group = combinedProfile(user, after.map((g) => ({ ...g, allergens: normalizeAllergens(g.allergens) })));
 
   const takenBack = /\b(no longer|not|isn['’]?t|never) (an? )?(allergic|allergy)/i.test(message);
@@ -63,7 +79,7 @@ export function lostRestrictions(message: string, user: Pick<User, "diet" | "all
 
   for (const old of before) {
     const now = after.find((g) => g.name.toLowerCase() === old.name.toLowerCase());
-    if (!now || message.toLowerCase().includes(old.name.toLowerCase())) continue; // left the group, or the user is talking about them
+    if (!now || mentions(old)) continue; // checked above, or the user is talking about them
     const allergens = normalizeAllergens(now.allergens);
     lost.push(...old.allergens.filter((a) => !allergens.includes(a)).map((a) => `${old.name}'s allergy: ${a}`));
     if (STRICTNESS.indexOf(old.diet) > STRICTNESS.indexOf(now.diet)) lost.push(`${old.name}'s diet: ${old.diet}`);

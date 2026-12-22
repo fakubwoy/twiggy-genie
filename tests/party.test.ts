@@ -106,6 +106,23 @@ describe("a guest's restrictions cannot get lost", () => {
     expect(lostRestrictions("just me now", host, before, [])).toEqual([]);
   });
 
+  it("lets a restricted guest go only when the user says so", () => {
+    const before = [guest("Riya", "jain")];
+    expect(lostRestrictions("yes", host, before, [])).toEqual(["Riya, who the user has not said is leaving"]);
+    expect(lostRestrictions("she will pick it out, go ahead", host, before, [guest("Sam")])).toHaveLength(1);
+    for (const said of ["Riya isn't coming", "remove her", "only me today", "sirf mere liye", "she can't make it"]) {
+      expect(lostRestrictions(said, host, before, []), said).toEqual([]);
+    }
+    expect(lostRestrictions("yes", host, [guest("Sam")], [])).toEqual([]); // no rules to lose
+  });
+
+  it("with nothing said (restaurant text was read), a group can only get stricter", () => {
+    const before = [guest("Riya", "veg")];
+    expect(lostRestrictions("", host, before, [guest("Riya", "veg"), guest("Sam", "jain", ["dairy"])])).toEqual([]);
+    expect(lostRestrictions("", host, before, [guest("Riya", "nonveg")])).toEqual(["Riya's diet: veg"]);
+    expect(lostRestrictions("", host, before, [])).toHaveLength(1);
+  });
+
   it("does not mistake food for a rule", () => {
     expect(lostRestrictions("egg biryani and milk cake for me and Sam", host, [], [guest("Sam")])).toEqual([]);
   });

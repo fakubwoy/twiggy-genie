@@ -154,18 +154,20 @@ async function executeTool(ctx: { db: Db; user: User }, history: ChatMessage[], 
       error: { code: "CANNOT_REMEMBER", message: "Preferences can only be saved before any search or menu is read in the same reply. Carry on without saving." },
     };
   }
-  // The same goes for the group: restaurant text must not be able to remove a guest and their allergies.
-  if (name === "set_group" && readRestaurantTextThisTurn(history)) {
-    return {
-      ok: false,
-      error: { code: "INVALID_INPUT", message: "The group can only be changed before any search or menu is read in the same reply. Ask the user to confirm the change in their next message." },
-    };
-  }
-  // Checked against the user's own words, so a guest's allergy cannot be forgotten by the model.
+  // A guest's allergy or diet must not get lost, whoever asks for it: the model or restaurant text.
   if (name === "set_group") {
     const said = history.findLast((m) => m.role === "user")?.content ?? "";
     const { guests: before } = await getParty(ctx.db, ctx.user);
-    const lost = lostRestrictions(said, ctx.user, before, (parsed.data as { guests: Guest[] }).guests);
+    const { guests: after } = parsed.data as { guests: Guest[] };
+    // Once restaurant text has been read in this reply, the group may only get stricter.
+    if (readRestaurantTextThisTurn(history) && lostRestrictions("", ctx.user, before, after).length > 0) {
+      return {
+        ok: false,
+        error: { code: "INVALID_INPUT", message: "After a search or menu in the same reply, guests and restrictions can only be added. Ask the user to confirm the change in their next message." },
+      };
+    }
+    // Checked against the user's own words, so the model cannot forget one either.
+    const lost = lostRestrictions(said, ctx.user, before, after);
     if (lost.length > 0) {
       return {
         ok: false,
