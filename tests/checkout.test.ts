@@ -156,6 +156,9 @@ describe("order lifecycle", () => {
 
   it("moves through statuses with time and persists them", async () => {
     const { user, order } = await placed();
+    // t0 is 17:30 in India; the readable time is the same moment as the UTC one.
+    const inIndia = new Date(new Date(order.estimated_delivery_at!).getTime() + 330 * 60_000);
+    expect(order.estimated_delivery_local).toBe(`${inIndia.getUTCHours() - 12}:${String(inIndia.getUTCMinutes()).padStart(2, "0")} pm IST`);
     const travel = Math.round((new Date(order.estimated_delivery_at!).getTime() - t0.getTime()) / 60_000) - 13;
     expect((await trackOrder(db, user, order.order_id, minutes(2))).status).toBe("ACCEPTED");
     expect((await trackOrder(db, user, order.order_id, minutes(5))).status).toBe("PREPARING");

@@ -6,6 +6,9 @@ import { CANCELLABLE, deriveStatus, nextStageAt, scheduleFor, simulatorSpeed } f
 import { sanitizeText } from "./untrusted";
 import type { OrderView } from "./views";
 
+// Every city Twiggy serves is in India, so there is one time zone.
+const IST_CLOCK = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit", hour12: true });
+
 async function findOrder(db: Db, user: User, orderId?: string): Promise<Order> {
   const [order] = orderId
     ? await db.select().from(orders).where(and(eq(orders.id, orderId), eq(orders.userId, user.id)))
@@ -72,6 +75,7 @@ export async function getOrderView(db: Db, user: User, orderId: string | undefin
     delivery_address: order.deliveryAddress,
     placed_at: order.placedAt.toISOString(),
     estimated_delivery_at: order.status === "CANCELLED" ? null : schedule.deliveredAt.toISOString(),
+    estimated_delivery_local: order.status === "CANCELLED" ? null : `${IST_CLOCK.format(schedule.deliveredAt)} IST`,
     timeline,
     can_cancel: CANCELLABLE.includes(order.status),
   };

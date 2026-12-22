@@ -156,28 +156,43 @@ export async function searchRestaurants(db: Db, user: User, filters: SearchFilte
     count: found.length,
     restaurants: found,
     hidden_for_profile: hiddenMatches(rows, user, filters.query),
-    ...(found.length === 0 ? { try_instead: tryInstead(rows, user, filters.maxPrice) } : {}),
+    ...(found.length === 0 ? { try_instead: tryInstead(rows, user, filters) } : {}),
   };
 }
 
 /**
  * For an empty search: the cuisines and dish names this user can really order
- * in their city (same diet, allergen and price rules, every other filter dropped).
- * It turns "guess another query" into one informed next search.
+ * in their city, so the next search is informed instead of another guess.
+ *
+ * The price and delivery-time limits are kept if anything fits them. If nothing
+ * does, no other query will help either, so they are dropped one at a time
+ * (time first, then price) and the hint names the limit and the closest option.
  */
 function tryInstead(
   rows: { restaurant: Restaurant; dishes: Dish[] }[],
   user: Profile,
-  maxPrice?: number,
+  { maxPrice, maxEtaMinutes }: SearchFilters,
 ): NonNullable<SearchResult["try_instead"]> {
-  const open = filterCatalog(rows, user, { maxPrice, limit: 20 });
+  let blocker = "";
+  let open = filterCatalog(rows, user, { maxPrice, maxEtaMinutes, limit: 20 });
+  if (open.length === 0 && maxEtaMinutes !== undefined) {
+    open = filterCatalog(rows, user, { maxPrice, limit: 20 });
+    if (open.length > 0) {
+      const fastest = Math.min(...open.map((r) => r.fastest_eta_minutes));
+      blocker = `Nothing at all arrives within ${maxEtaMinutes} minutes${maxPrice === undefined ? "" : " at this price"}; the fastest takes ${fastest} minutes. Tell the user that and search without max_eta_minutes. `;
+    }
+  }
+  if (open.length === 0 && maxPrice !== undefined) {
+    open = filterCatalog(rows, user, { limit: 20 });
+    blocker = `Nothing at all costs Rs ${maxPrice} or less. Tell the user that, then offer the cheapest dishes from a search without max_price, saying they are over the limit. `;
+  }
   const cuisines = [...new Set(open.map((r) => r.cuisine))];
   // "Masala Dosa (Large)" and "Masala Dosa (Combo)" are one idea: keep the name before the bracket.
   const names = open.flatMap((r) => r.top_dishes.map((d) => sanitizeDishName(d.name)));
   return {
     cuisines,
     dishes: [...new Set(names)].slice(0, 15),
-    hint: "Nothing matched. These are real cuisines and dishes available to this user: search again with one of them as cuisine or query, and tell the user what you could not find.",
+    hint: `Nothing matched. ${blocker}Start your reply by telling the user plainly what you could not find (for example 'I could not find any desserts under Rs 150'). These are real cuisines and dishes available to this user: search once more with one of them, then offer real dishes from that result.`,
   };
 }
 

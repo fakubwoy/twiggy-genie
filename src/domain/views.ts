@@ -109,6 +109,8 @@ export const orderView = z.object({
   delivery_address: z.string(),
   placed_at: z.string(),
   estimated_delivery_at: z.string().nullable(),
+  // The same moment as text a person can read. Models read the UTC time above as local time and get it 5.5 hours wrong.
+  estimated_delivery_local: z.string().nullable(),
   timeline: z.array(z.object({ status: z.string(), at: z.string() })),
   can_cancel: z.boolean(),
 });

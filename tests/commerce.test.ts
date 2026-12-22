@@ -37,6 +37,19 @@ describe("search", () => {
     expect((await searchRestaurants(db, user, {})).try_instead).toBeUndefined();
   });
 
+  it("an empty search names the limit that rules everything out", async () => {
+    const user = await makeUser(db);
+    const tooFast = (await searchRestaurants(db, user, { query: "dosa", maxEtaMinutes: 1 })).try_instead!;
+    expect(tooFast.hint).toMatch(/within 1 minutes; the fastest takes \d+ minutes/);
+    expect(tooFast.dishes).toContain("Mysore Masala Dosa");
+    const tooCheap = (await searchRestaurants(db, user, { query: "dosa", maxPrice: 5 })).try_instead!;
+    expect(tooCheap.hint).toContain("Nothing at all costs Rs 5 or less");
+    // Limits that can be met are kept, and not blamed.
+    const noSuchDish = (await searchRestaurants(db, user, { query: "pizza", maxPrice: 150 })).try_instead!;
+    expect(noSuchDish.hint).not.toContain("Nothing at all");
+    expect(noSuchDish.dishes).not.toContain("Mysore Masala Dosa"); // Rs 343
+  });
+
   it("only returns open restaurants in the user's city", async () => {
     const user = await makeUser(db);
     const result = await searchRestaurants(db, user, {});
