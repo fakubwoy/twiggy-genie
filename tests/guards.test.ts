@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { isExplicitYes, MAX_SEARCHES, placeOrderBlock, searchLimitReached, statedBudget } from "@/agent/guards";
 import type { ChatMessage } from "@/agent/llm";
+import { replyLanguage } from "@/agent/prompt";
 
 describe("isExplicitYes", () => {
   it.each(["yes", "Yes please!", "ok, place it", "go ahead", "haan", "theek hai, kar do", "Confirm"])("accepts %s", (t) =>
@@ -111,5 +112,18 @@ describe("searchLimitReached", () => {
     expect(searchLimitReached([user("a dessert"), ...searches(MAX_SEARCHES), said("none, sorry"), user("a snack")])).toBe(false);
     expect(searchLimitReached([user("hi"), ...searches(MAX_SEARCHES - 1), call("c", "view_cart"), ok("c")])).toBe(false);
     expect(searchLimitReached([user("hi"), ...searches(MAX_SEARCHES - 1), call("last", "search_restaurants")])).toBe(false);
+  });
+});
+
+describe("replyLanguage", () => {
+  it.each(["bhai kuch accha suggest karo", "mujhe biryani chahiye", "Haan kar do", "kuch meetha under 200"])("hears Hinglish in %s", (t) =>
+    expect(replyLanguage([t])).toBe("Hinglish"),
+  );
+  it.each(["something spicy under 300", "yes", "Add 1 Dal Makhani from Spice House 7", "two chole bhature please"])("hears English in %s", (t) =>
+    expect(replyLanguage([t])).toBe("English"),
+  );
+  it("keeps Hinglish through a button press, then follows the user back to English", () => {
+    expect(replyLanguage(["kuch teekha chahiye", "Checkout"])).toBe("Hinglish");
+    expect(replyLanguage(["kuch teekha chahiye", "Checkout", "yes", "track my order"])).toBe("English");
   });
 });

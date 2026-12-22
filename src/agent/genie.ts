@@ -11,7 +11,7 @@ import { getParty, partyForPrompt, userWithParty } from "@/domain/party";
 import { placeOrderBlock, readRestaurantTextThisTurn, searchLimitReached, statedBudget } from "./guards";
 import { llmConfig, streamChat, type ChatMessage, type LlmConfig, type ToolCall, type ToolSpec, type Usage } from "./llm";
 import { GENIE_ONLY_TOOLS } from "./genie-tools";
-import { systemPrompt } from "./prompt";
+import { replyLanguage, systemPrompt } from "./prompt";
 
 /** Events streamed to the browser while Genie works. */
 export type GenieEvent =
@@ -71,7 +71,9 @@ export async function runGenieTurn(opts: {
   const moment = momentForPrompt(user.city, await weatherFor(user.city), now);
   const party = partyForPrompt(await getParty(db, user));
   const extras = [party, await memoryForPrompt(db, user)].filter(Boolean).join("\n\n");
-  const system = systemPrompt(user, extras, now, moment);
+  const language = replyLanguage(history.flatMap((m) => (m.role === "user" ? [m.content] : [])));
+  const languageLine = language === "Hinglish" ? "Reply in Hinglish (Hindi in Latin letters mixed with English), not in plain English." : "Reply in English.";
+  const system = `${systemPrompt(user, extras, now, moment)}\n\n${languageLine}`;
 
   for (let step = 0; step < MAX_STEPS; step++) {
     const { message, usage } = await streamChat(
