@@ -244,6 +244,7 @@ Choices worth explaining:
 The user says who is eating with them, and Genie saves the list on the cart with its `set_group` tool. Enforcing it takes one idea (`combinedProfile` in `src/domain/party.ts`): build a profile with the strictest diet and every allergy at the table, and run the normal guardrails with that instead of the user's own. Search, cart, preview and placing an order needed no new rules.
 
 - A group can only add restrictions. The user's own diet and allergies are always part of the combination.
+- A guest's allergy cannot be dropped silently. The model once saved a guest and left out the allergy the user had just named. Diet and allergies are now required for every guest, and `lostRestrictions` compares the list with the user's own message and the previous list, and refuses to save if something is missing.
 - A dish added before the group was set is caught at the preview, because the guardrails run again there.
 - Like notes, the group cannot be changed after restaurant text was read in the same reply, so an injected description cannot remove a guest's allergy.
 - The group ends when the order is placed. It applies to orders made through Genie; an external MCP client orders for the user alone.

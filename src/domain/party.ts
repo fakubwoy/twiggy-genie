@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { carts, type User } from "@/db/schema";
 import type { Db } from "@/db/types";
-import { normalizeAllergens } from "./diet";
+import { allergensNamedIn, normalizeAllergens } from "./diet";
 import { sanitizeText } from "./untrusted";
 import { dietSchema } from "./users";
 
@@ -17,8 +17,10 @@ import { dietSchema } from "./users";
 
 export const guestSchema = z.object({
   name: z.string().trim().min(1).max(40).describe("First name, or a label such as 'Guest 2'"),
-  diet: dietSchema.default("nonveg").describe("nonveg means no diet restriction"),
-  allergens: z.array(z.string().max(40)).max(10).default([]),
+  // Both are required on purpose. With defaults, the model once left out
+  // "allergic to dairy" and the guest was silently saved with no allergies.
+  diet: dietSchema.describe("nonveg means no diet restriction"),
+  allergens: z.array(z.string().max(40)).max(10).describe("Every allergy the user mentioned for this person, e.g. ['dairy']. [] only if none was mentioned"),
 });
 export type Guest = z.infer<typeof guestSchema>;
 
@@ -39,6 +41,34 @@ export function combinedProfile<P extends { diet: User["diet"]; allergens: strin
   const diet = diets.reduce((a, b) => (STRICTNESS.indexOf(b) > STRICTNESS.indexOf(a) ? b : a));
   const allergens = [...new Set([...user.allergens, ...guests.flatMap((g) => g.allergens)])].sort();
   return { ...user, diet, allergens };
+}
+
+/**
+ * Compares the list the model wants to save with what the user really said,
+ * and returns the restrictions that would be lost (empty when all is well):
+ * - an allergy or diet named in the user's latest message that nobody in the group has
+ * - an earlier guest's allergy or diet that disappears although the user did not mention them
+ */
+export function lostRestrictions(message: string, user: Pick<User, "diet" | "allergens">, before: Guest[], after: Guest[]): string[] {
+  if (after.length === 0) return []; // the group is over
+  const lost: string[] = [];
+  const group = combinedProfile(user, after.map((g) => ({ ...g, allergens: normalizeAllergens(g.allergens) })));
+
+  const takenBack = /\b(no longer|not|isn['’]?t|never) (an? )?(allergic|allergy)/i.test(message);
+  if (/allerg|intoleran/i.test(message) && !takenBack) {
+    lost.push(...allergensNamedIn(message).filter((a) => !group.allergens.includes(a)).map((a) => `allergy: ${a}`));
+  }
+  const named = /\bjain\b/i.test(message) ? "jain" : /\bvegetarian\b/i.test(message) ? "veg" : /\beggetarian\b/i.test(message) ? "eggetarian" : "nonveg";
+  if (STRICTNESS.indexOf(named) > STRICTNESS.indexOf(group.diet)) lost.push(`diet: ${named}`);
+
+  for (const old of before) {
+    const now = after.find((g) => g.name.toLowerCase() === old.name.toLowerCase());
+    if (!now || message.toLowerCase().includes(old.name.toLowerCase())) continue; // left the group, or the user is talking about them
+    const allergens = normalizeAllergens(now.allergens);
+    lost.push(...old.allergens.filter((a) => !allergens.includes(a)).map((a) => `${old.name}'s allergy: ${a}`));
+    if (STRICTNESS.indexOf(old.diet) > STRICTNESS.indexOf(now.diet)) lost.push(`${old.name}'s diet: ${old.diet}`);
+  }
+  return lost;
 }
 
 function view(user: User, guests: Guest[]): PartyView {

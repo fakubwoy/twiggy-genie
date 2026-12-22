@@ -24,6 +24,13 @@ const ALLERGEN_SYNONYMS: Record<string, string[]> = {
   soya: ["soy"],
 };
 
+/** Allergen codes named in a sentence: "allergic to milk and prawns" gives ["dairy", "shellfish"]. */
+export function allergensNamedIn(text: string): string[] {
+  const terms = [...KNOWN_ALLERGENS, ...Object.keys(ALLERGEN_SYNONYMS)];
+  const named = terms.filter((t) => new RegExp(`\\b${t.replace("_", " ")}\\b`, "i").test(text));
+  return normalizeAllergens(named);
+}
+
 // Defence in depth: dish names that imply an allergen even if a dataset row
 // forgot to tag it. Over-blocking is acceptable here; under-blocking is not.
 const NAME_KEYWORDS: Record<string, string[]> = {

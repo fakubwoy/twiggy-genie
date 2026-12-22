@@ -4,7 +4,7 @@ import { addToCart } from "@/domain/cart";
 import { searchRestaurants } from "@/domain/catalog";
 import { placeOrder, previewOrder } from "@/domain/checkout";
 import { DomainError } from "@/domain/errors";
-import { combinedProfile, getParty, partyForPrompt, setParty, userWithParty, type Guest } from "@/domain/party";
+import { combinedProfile, getParty, guestSchema, lostRestrictions, partyForPrompt, setParty, userWithParty, type Guest } from "@/domain/party";
 import { createTestDb, makeUser } from "./helpers/db";
 
 let db: Db;
@@ -79,5 +79,34 @@ describe("group order", () => {
     expect(line).toContain("Group order for 2 people");
     expect(line).toContain("bRiya/b (jain, allergic to tree_nut)");
     expect(line).toContain("diet jain");
+  });
+});
+
+describe("a guest's restrictions cannot get lost", () => {
+  const host = { diet: "nonveg" as const, allergens: [] };
+
+  it("requires the model to state diet and allergies for every guest", () => {
+    expect(guestSchema.safeParse({ name: "Sam" }).success).toBe(false);
+    expect(guestSchema.safeParse({ name: "Sam", diet: "nonveg" }).success).toBe(false);
+  });
+
+  it("notices an allergy or diet the user named but the list leaves out", () => {
+    const said = "Dinner for me and Sam. Sam is allergic to milk and prawns.";
+    expect(lostRestrictions(said, host, [], [guest("Sam")])).toEqual(["allergy: dairy", "allergy: shellfish"]);
+    expect(lostRestrictions(said, host, [], [guest("Sam", "nonveg", ["milk", "Prawns"])])).toEqual([]);
+    expect(lostRestrictions("me and Asha, she is Jain", host, [], [guest("Asha", "veg")])).toEqual(["diet: jain"]);
+    expect(lostRestrictions("me and Asha, she is Jain", host, [], [guest("Asha", "jain")])).toEqual([]);
+  });
+
+  it("keeps earlier guests' rules when someone else joins, unless the user talks about them", () => {
+    const before = [guest("Sam", "veg", ["peanut"])];
+    expect(lostRestrictions("Riya is coming too", host, before, [guest("Sam"), guest("Riya")])).toEqual(["Sam's allergy: peanut", "Sam's diet: veg"]);
+    expect(lostRestrictions("Sam is no longer allergic to peanuts", host, before, [guest("Sam", "veg")])).toEqual([]);
+    expect(lostRestrictions("just Riya and me", host, before, [guest("Riya")])).toEqual([]);
+    expect(lostRestrictions("just me now", host, before, [])).toEqual([]);
+  });
+
+  it("does not mistake food for a rule", () => {
+    expect(lostRestrictions("egg biryani and milk cake for me and Sam", host, [], [guest("Sam")])).toEqual([]);
   });
 });

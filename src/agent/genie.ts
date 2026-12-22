@@ -7,7 +7,7 @@ import { UNTRUSTED_NOTICE } from "@/domain/untrusted";
 import { findTool, TWIGGY_TOOLS } from "@/tools/twiggy-tools";
 import { memoryForPrompt } from "@/domain/memory";
 import { momentForPrompt, weatherFor } from "@/domain/moment";
-import { getParty, partyForPrompt, userWithParty } from "@/domain/party";
+import { getParty, lostRestrictions, partyForPrompt, userWithParty, type Guest } from "@/domain/party";
 import { placeOrderBlock, readRestaurantTextThisTurn, searchLimitReached, statedBudget } from "./guards";
 import { llmConfig, streamChat, type ChatMessage, type LlmConfig, type ToolCall, type ToolSpec, type Usage } from "./llm";
 import { GENIE_ONLY_TOOLS } from "./genie-tools";
@@ -159,6 +159,18 @@ async function executeTool(ctx: { db: Db; user: User }, history: ChatMessage[], 
       ok: false,
       error: { code: "INVALID_INPUT", message: "The group can only be changed before any search or menu is read in the same reply. Ask the user to confirm the change in their next message." },
     };
+  }
+  // Checked against the user's own words, so a guest's allergy cannot be forgotten by the model.
+  if (name === "set_group") {
+    const said = history.findLast((m) => m.role === "user")?.content ?? "";
+    const { guests: before } = await getParty(ctx.db, ctx.user);
+    const lost = lostRestrictions(said, ctx.user, before, (parsed.data as { guests: Guest[] }).guests);
+    if (lost.length > 0) {
+      return {
+        ok: false,
+        error: { code: "INVALID_INPUT", message: `Not saved: the list leaves out ${lost.join(", ")}. Call set_group again with the full list, including this for the right person.` },
+      };
+    }
   }
 
   try {

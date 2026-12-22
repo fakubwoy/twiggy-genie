@@ -44,7 +44,7 @@ const setGroup: TwiggyTool<typeof groupInput> = {
   name: "set_group",
   title: "Set the group for this order",
   description:
-    "Call when the user says this order is for several people, before searching. List every other person with their diet and allergies as the user stated them (no restriction mentioned = diet nonveg, no allergens). From then on the app only allows dishes that everyone can eat, and returns how many people share the bill. Send the full list each time; an empty list goes back to ordering for the user alone.",
+    "Call when the user says this order is for several people, before searching. List every other person with their diet and allergies as the user stated them (diet nonveg and an empty allergens list only when nothing was mentioned). From then on the app only allows dishes that everyone can eat, and returns how many people share the bill. Send the full list each time; an empty list goes back to ordering for the user alone.",
   input: groupInput,
   output: z.object({ people: z.number() }),
   run: ({ db, user }, args) => setParty(db, user, args.guests),
