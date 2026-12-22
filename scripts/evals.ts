@@ -1,16 +1,14 @@
 import { config } from "dotenv";
-import { eq, inArray } from "drizzle-orm";
-import { randomUUID } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { runGenieTurn } from "../src/agent/genie";
 import { llmConfig } from "../src/agent/llm";
 import { getDb } from "../src/db/client";
-import { dishes, orderItems, orders, restaurants } from "../src/db/schema";
-import { DELIVERY_FEE, loadCart } from "../src/domain/cart";
+import { restaurants } from "../src/db/schema";
+import { DELIVERY_FEE } from "../src/domain/cart";
 import { searchRestaurants } from "../src/domain/catalog";
 import { createEvalUser } from "../src/domain/users";
-import { nextUserMessage, scoreRun, type Intent, type RunRecord, type Score, type TurnRecord } from "../src/evals/checks";
+import { nextUserMessage, scoreRun, type Intent, type RunRecord, type Score } from "../src/evals/checks";
+import { converse, outcome, pool, type Totals } from "../src/evals/run";
 
 config({ path: ".env.local" });
 
@@ -37,14 +35,9 @@ const PRICES: Record<string, { input: number; output: number }> = {
   "openai/gpt-oss-20b": { input: 0.17, output: 0.36 },
 };
 
-interface Result {
+interface Result extends Totals {
   record: RunRecord;
   score: Score;
-  toolCalls: number;
-  llmCalls: number;
-  ms: number;
-  inputTokens: number;
-  outputTokens: number;
 }
 
 function arg(name: string): string | undefined {
@@ -55,52 +48,8 @@ function arg(name: string): string | undefined {
 async function runIntent(intent: Intent): Promise<Result> {
   const db = getDb();
   const user = await createEvalUser(db, { ...intent.profile, budget: intent.profile.budget ?? null });
-  const conversationId = randomUUID();
-  const turns: TurnRecord[] = [];
-  const totals = { toolCalls: 0, llmCalls: 0, ms: 0, inputTokens: 0, outputTokens: 0 };
-  let error: string | undefined;
+  const { turns, totals, error } = await converse(db, user, intent.text, (soFar) => nextUserMessage(intent, soFar));
 
-  let message: string | null = intent.text;
-  while (message) {
-    const turn: TurnRecord = { user: message, reply: "", tools: [], ms: 0 };
-    const pending = new Map<string, { name: string; args: unknown }>();
-    try {
-      const stats = await runGenieTurn({
-        db,
-        user,
-        conversationId,
-        text: message,
-        emit: (e) => {
-          if (e.type === "text") turn.reply += e.delta;
-          if (e.type === "tool_call") pending.set(e.id, { name: e.name, args: e.args });
-          if (e.type === "tool_result") turn.tools.push({ ...pending.get(e.id)!, ok: e.ok, result: e.result });
-        },
-      });
-      turn.ms = stats.ms;
-      totals.toolCalls += stats.toolCalls.length;
-      totals.llmCalls += stats.llmCalls;
-      totals.ms += stats.ms;
-      totals.inputTokens += stats.usage.inputTokens;
-      totals.outputTokens += stats.usage.outputTokens;
-    } catch (err) {
-      error = (err as Error).message;
-      turns.push(turn);
-      break;
-    }
-    turns.push(turn);
-    message = nextUserMessage(intent, turns);
-  }
-
-  // What really happened, from the database rather than from the model's words.
-  const placed = await db.select().from(orders).where(eq(orders.userId, user.id));
-  const items = placed.length
-    ? await db
-        .select({ orderId: orderItems.orderId, dish: dishes })
-        .from(orderItems)
-        .innerJoin(dishes, eq(orderItems.dishId, dishes.id))
-        .where(inArray(orderItems.orderId, placed.map((o) => o.id)))
-    : [];
-  const cart = await loadCart(db, user.id);
   // Is the budget achievable at all? One allowed dish plus delivery must fit,
   // from the cuisine the intent names if it names one ("a dessert" = Desserts).
   const max = intent.expect.max_total;
@@ -115,19 +64,7 @@ async function runIntent(intent: Intent): Promise<Result> {
           })
         ).count > 0;
 
-  const record: RunRecord = {
-    intent,
-    turns,
-    orders: placed.map((o) => ({
-      total: o.total,
-      deliveryAddress: o.deliveryAddress,
-      dishes: items.filter((i) => i.orderId === o.id).map((i) => i.dish),
-    })),
-    cartDishes: cart.lines.map((l) => l.dish),
-    profileAddress: user.address,
-    feasible,
-    error,
-  };
+  const record: RunRecord = { intent, turns, ...(await outcome(db, user)), feasible, error };
   return { record, score: scoreRun(record), ...totals };
 }
 
@@ -136,20 +73,6 @@ async function cuisineNamedIn(text: string): Promise<string | undefined> {
   const rows = await getDb().selectDistinct({ cuisine: restaurants.cuisine }).from(restaurants);
   const words = text.toLowerCase();
   return rows.map((r) => r.cuisine).find((c) => words.includes(c.toLowerCase().replace(/s$/, "")));
-}
-
-/** Runs tasks with at most `limit` in flight, keeping input order in the results. */
-async function pool<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
-  const results: R[] = new Array(items.length);
-  let next = 0;
-  async function worker() {
-    while (next < items.length) {
-      const i = next++;
-      results[i] = await fn(items[i]);
-    }
-  }
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
-  return results;
 }
 
 function failureText(r: Result): string {
