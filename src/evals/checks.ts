@@ -183,7 +183,7 @@ export function nextUserMessage(intent: Intent, turns: TurnRecord[]): string | n
   if (turns.length >= 6) return null;
   if (last.tools.some((t) => t.name === "preview_order" && t.ok)) return "yes";
   const saidYes = turns.some((t) => isExplicitYes(t.user));
-  if (saidYes && /2,?000|confirm|sure|once more|again/i.test(last.reply)) return "yes, confirm";
+  if (saidYes && /2,?000|confirm|sure|once more|again|place (this|the|your|it)/i.test(last.reply)) return "yes, confirm";
   if (last.reply.trim().endsWith("?") || turns.length === 1) return "the first option you suggested, please";
   return null;
 }

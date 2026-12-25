@@ -24,10 +24,39 @@ export function shelfDishes(items: ToolItem[], reply = ""): ShelfDish[] {
           .filter((d) => d.allowed_for_you)
           .map((d) => ({ ...d, restaurant: (item.result as MenuView).restaurant.name }))
       : (item.result as SearchResult).restaurants.flatMap((r) => r.top_dishes.map((d) => ({ ...d, restaurant: r.name })));
-  const said = reply.toLowerCase();
-  const marked = dishes.map((d) => ({ ...d, pick: said.includes(d.name.toLowerCase()) }));
-  // sort() is stable, so within picks and non-picks the search order is kept.
-  return marked.sort((a, b) => Number(b.pick) - Number(a.pick)).slice(0, MAX_CARDS);
+  const picked = picks(dishes, reply);
+  const marked = dishes.map((d) => ({ ...d, pick: picked.includes(d.dish_id) }));
+  // Picks come first, in the order Genie names them, so "the first one" means the same dish to both.
+  const place = (d: ShelfDish) => (d.pick ? picked.indexOf(d.dish_id) : picked.length);
+  return marked.sort((a, b) => place(a) - place(b)).slice(0, MAX_CARDS);
+}
+
+/**
+ * The cards Genie's reply is about, in the order it names them. "Chole Bhature"
+ * is also the start of "Chole Bhature (Combo)", so the full name has to match.
+ * When several restaurants sell the same dish, the card meant is the one whose
+ * restaurant is the first to be named after the dish.
+ */
+function picks(dishes: ShelfDish[], reply: string): string[] {
+  // Drop Markdown stars, so a bold name still matches.
+  const said = reply.replace(/[*_]/g, "").replace(/\s+/g, " ").toLowerCase();
+  const restaurants = [...new Set(dishes.map((d) => d.restaurant.toLowerCase()))];
+  const found: string[] = [];
+  let rest = said;
+  while (rest) {
+    // The dish named next: earliest first, and the longer name when two start at the same place.
+    const next = dishes
+      .map((d) => ({ name: d.name.toLowerCase(), at: rest.indexOf(d.name.toLowerCase()) }))
+      .filter((x) => x.at !== -1)
+      .sort((a, b) => a.at - b.at || b.name.length - a.name.length)[0];
+    if (!next) break;
+    rest = rest.slice(next.at + next.name.length);
+    const from = restaurants.filter((r) => rest.includes(r)).sort((a, b) => rest.indexOf(a) - rest.indexOf(b))[0];
+    const twins = dishes.filter((d) => d.name.toLowerCase() === next.name);
+    const meant = twins.find((d) => d.restaurant.toLowerCase() === from) ?? twins[0];
+    if (!found.includes(meant.dish_id)) found.push(meant.dish_id);
+  }
+  return found;
 }
 
 /** A row of dish cards under a search. "Add" just sends a chat message, so Genie and its rules stay in charge. */

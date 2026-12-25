@@ -46,6 +46,7 @@ function summary(item: ToolItem): string {
     case "search_restaurants": {
       const s = r as SearchResult;
       const hidden = s.hidden_for_profile?.count ? `, ${s.hidden_for_profile.count} kept out for your profile` : "";
+      if (s.count === 0) return `no match${hidden}`;
       return `${s.count} place${s.count === 1 ? "" : "s"} found${hidden}`;
     }
     case "get_menu":
