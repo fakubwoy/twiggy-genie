@@ -1,0 +1,47 @@
+/* The past orders page. Cards, pills and the dotted bill come from the shared styles. */
+.title {
+  font-size: 1.875rem;
+}
+.list {
+  list-style: none;
+  display: grid;
+  gap: 1.25rem;
+}
+.bill {
+  display: grid;
+  gap: 1rem;
+  padding: 1.25rem 1.5rem;
+}
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+}
+.status {
+  white-space: nowrap;
+}
+.status[data-status="DELIVERED"] {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+.status[data-status="OPEN"] {
+  background: var(--spice-soft);
+  color: var(--ink);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.actions button {
+  margin-left: auto;
+}
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  text-align: center;
+}

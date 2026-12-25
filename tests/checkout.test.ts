@@ -4,7 +4,7 @@ import type { Db } from "@/db/types";
 import { addToCart } from "@/domain/cart";
 import { placeOrder, previewOrder } from "@/domain/checkout";
 import { DomainError } from "@/domain/errors";
-import { cancelOrder, trackOrder, watchOrder } from "@/domain/orders";
+import { cancelOrder, listOrders, trackOrder, watchOrder } from "@/domain/orders";
 import { eq } from "drizzle-orm";
 import { createTestDb, makeUser } from "./helpers/db";
 
@@ -208,5 +208,22 @@ describe("order lifecycle", () => {
     const watched = await watchOrder(db, user, order.order_id, minutes(0.6));
     expect(watched.view.status).toBe("CANCELLED");
     expect(watched.nextAt).toBeNull();
+  });
+});
+
+describe("past orders", () => {
+  it("lists only the user's own orders, newest first, with their current status", async () => {
+    const [user, other] = [await makeUser(db), await makeUser(db)];
+    const order = async (who: TestUser, now: Date) => {
+      await add(who, "D0001");
+      return (await place(who, (await previewOrder(db, who, now)).confirmation_id, now)).order_id;
+    };
+    const first = await order(user, t0);
+    const second = await order(user, minutes(300));
+    await order(other, minutes(301));
+    const list = await listOrders(db, user, minutes(301));
+    expect(list.map((o) => o.order_id)).toEqual([second, first]);
+    expect(list[1].status).toBe("DELIVERED"); // hours have passed since the first one
+    expect((await listOrders(db, user, minutes(301), 1)).map((o) => o.order_id)).toEqual([second]);
   });
 });

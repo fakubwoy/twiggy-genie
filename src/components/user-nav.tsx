@@ -18,6 +18,7 @@ export async function UserNav() {
   const name = user.name || (user.guest ? "Guest" : user.email);
   return (
     <nav className="nav">
+      <Link href="/orders">Orders</Link>
       <Link href="/profile" className="me">
         <span className="avatar" aria-hidden>
           {name.charAt(0).toUpperCase()}

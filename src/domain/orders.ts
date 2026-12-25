@@ -6,10 +6,13 @@ import { CANCELLABLE, deriveStatus, nextStageAt, scheduleFor, simulatorSpeed } f
 import { sanitizeText } from "./untrusted";
 import type { OrderView } from "./views";
 
+/** Orders are looked up by owner, so the id is all these functions need to know about the user. */
+type Owner = Pick<User, "id">;
+
 // Every city Twiggy serves is in India, so there is one time zone.
 const IST_CLOCK = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit", hour12: true });
 
-async function findOrder(db: Db, user: User, orderId?: string): Promise<Order> {
+async function findOrder(db: Db, user: Owner, orderId?: string): Promise<Order> {
   const [order] = orderId
     ? await db.select().from(orders).where(and(eq(orders.id, orderId), eq(orders.userId, user.id)))
     : await db.select().from(orders).where(eq(orders.userId, user.id)).orderBy(desc(orders.placedAt)).limit(1);
@@ -43,7 +46,7 @@ async function syncStatus(db: Db, order: Order, now: Date): Promise<Order> {
   return updated ?? order;
 }
 
-export async function getOrderView(db: Db, user: User, orderId: string | undefined, now = new Date()): Promise<OrderView> {
+export async function getOrderView(db: Db, user: Owner, orderId: string | undefined, now = new Date()): Promise<OrderView> {
   const order = await syncStatus(db, await findOrder(db, user, orderId), now);
   const items = await db.select().from(orderItems).where(eq(orderItems.orderId, order.id));
   const [restaurant] = await db.select().from(restaurants).where(eq(restaurants.id, order.restaurantId));
@@ -82,7 +85,7 @@ export async function getOrderView(db: Db, user: User, orderId: string | undefin
 }
 
 /** Track one order, or the user's latest order when no id is given. */
-export function trackOrder(db: Db, user: User, orderId?: string, now = new Date()): Promise<OrderView> {
+export function trackOrder(db: Db, user: Owner, orderId?: string, now = new Date()): Promise<OrderView> {
   return getOrderView(db, user, orderId, now);
 }
 
@@ -92,7 +95,7 @@ export function trackOrder(db: Db, user: User, orderId?: string, now = new Date(
  */
 export async function watchOrder(
   db: Db,
-  user: User,
+  user: Owner,
   orderId: string,
   now = new Date(),
 ): Promise<{ view: OrderView; nextAt: Date | null }> {
@@ -102,7 +105,7 @@ export async function watchOrder(
 }
 
 /** Cancellation is allowed until the kitchen starts preparing (PLACED or ACCEPTED). */
-export async function cancelOrder(db: Db, user: User, orderId: string, now = new Date()): Promise<OrderView> {
+export async function cancelOrder(db: Db, user: Owner, orderId: string, now = new Date()): Promise<OrderView> {
   const order = await syncStatus(db, await findOrder(db, user, orderId), now);
   if (!CANCELLABLE.includes(order.status)) {
     throw new DomainError(
@@ -124,7 +127,7 @@ export async function cancelOrder(db: Db, user: User, orderId: string, now = new
   return getOrderView(db, user, order.id, now);
 }
 
-export async function listOrders(db: Db, user: User, now = new Date(), limit = 20): Promise<OrderView[]> {
+export async function listOrders(db: Db, user: Owner, now = new Date(), limit = 20): Promise<OrderView[]> {
   const rows = await db
     .select({ id: orders.id })
     .from(orders)

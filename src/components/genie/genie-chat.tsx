@@ -120,18 +120,24 @@ export function GenieChat({ user }: { user: PublicUser }) {
     sheet.current?.focus();
   }
 
-  // On load: restore the last conversation from this browser, and the cart from the server.
-  useEffect(() => {
+  /** Brings back the last conversation from this browser. Returns its id, or null when there is none. */
+  const restore = useEffectEvent(async (): Promise<string | null> => {
+    // Next keeps this page alive while the user looks at another one, so on
+    // the way back the conversation can still be here. Leave it alone then.
+    if (items.length > 0) return conversationId;
     const saved = localStorage.getItem(storageKey);
-    if (saved) {
-      fetch(`/api/chat?conversation_id=${saved}`)
-        .then((r) => r.json())
-        .then((d) => {
-          setConversationId(saved);
-          setRestored(true); // restored history appears without entrance animations
-          setItems(d.items ?? []);
-        });
-    }
+    if (!saved) return null;
+    const res = await fetch(`/api/chat?conversation_id=${saved}`).catch(() => null);
+    if (!res?.ok) return null;
+    const data = await res.json();
+    setConversationId(saved);
+    setRestored(true); // restored history appears without entrance animations
+    setItems(data.items ?? []);
+    return saved;
+  });
+
+  // On load: the cart, ideas and any open order from the server.
+  useEffect(() => {
     refreshCart();
     // The dish this user orders most, offered as a one-tap chip on the empty chat.
     fetch("/api/me/memory")
@@ -236,7 +242,7 @@ export function GenieChat({ user }: { user: PublicUser }) {
     }
   }
 
-  async function send(text: string) {
+  async function send(text: string, conversation = conversationId) {
     const message = text.trim();
     if (!message || busy) return;
     setInput("");
@@ -249,7 +255,7 @@ export function GenieChat({ user }: { user: PublicUser }) {
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ message, conversation_id: conversationId ?? undefined }),
+        body: JSON.stringify({ message, conversation_id: conversation ?? undefined }),
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
@@ -266,14 +272,24 @@ export function GenieChat({ user }: { user: PublicUser }) {
     }
   }
 
-  // Arriving from the landing page: say what the visitor typed there.
-  const sendFirst = useEffectEvent(() => {
+  // Arriving from the landing page or "Order again": say what was chosen there.
+  const sendFirst = useEffectEvent((conversation: string | null) => {
     const first = takeFirstMessage();
-    if (first) send(first);
+    if (!first) return;
+    if (busy) setInput(first); // Genie is still answering: leave it ready to send
+    else send(first, conversation);
   });
+  // History first, then the new message, so it lands at the end of the right conversation.
   useEffect(() => {
-    const timer = setTimeout(sendFirst); // after the first render, so the empty chat never flashes half-sent
-    return () => clearTimeout(timer);
+    let left = false;
+    const timer = setTimeout(async () => {
+      const conversation = await restore();
+      if (!left) sendFirst(conversation);
+    });
+    return () => {
+      left = true;
+      clearTimeout(timer);
+    };
   }, []);
 
   const statuses = previewStatuses(items);
