@@ -15,13 +15,14 @@ export async function UserNav() {
       </nav>
     );
   }
+  const name = user.name || (user.guest ? "Guest" : user.email);
   return (
     <nav className="nav">
       <Link href="/profile" className="me">
         <span className="avatar" aria-hidden>
-          {(user.name || user.email).charAt(0).toUpperCase()}
+          {name.charAt(0).toUpperCase()}
         </span>
-        <span className="me-name">{user.name || user.email}</span>
+        <span className="me-name">{name}</span>
       </Link>
       <SignOutButton />
     </nav>

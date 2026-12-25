@@ -5,6 +5,7 @@ export function publicUser(user: User) {
   return {
     id: user.id,
     email: user.email,
+    guest: user.passwordHash === null, // "Try it now" accounts have no password
     name: user.name,
     address: user.address,
     city: user.city,

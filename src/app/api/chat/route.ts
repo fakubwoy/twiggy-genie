@@ -4,7 +4,7 @@ import { loadHistory, runGenieTurn, type GenieEvent } from "@/agent/genie";
 import { toTranscript } from "@/agent/transcript";
 import { getDb } from "@/db/client";
 import { json, readJson, requireUser, route } from "@/lib/http";
-import { rateLimit } from "@/lib/rate-limit";
+import { clientIp, rateLimit } from "@/lib/rate-limit";
 
 // One Genie turn can take several model calls; allow up to a minute on serverless hosts.
 export const maxDuration = 60;
@@ -24,6 +24,8 @@ export const POST = route(async (request: Request) => {
   // Every message costs model calls, so cap them per user: a burst limit and a daily one.
   rateLimit(`chat:burst:${user.id}`, 20, 5 * 60_000);
   rateLimit(`chat:day:${user.id}`, 200, 24 * 60 * 60_000);
+  // And per address, because anyone can start over with a new guest account.
+  rateLimit(`chat:address:${clientIp(request)}`, 600, 24 * 60 * 60_000);
   const input = await readJson(request, body);
   const conversationId = input.conversation_id ?? randomUUID();
   const db = getDb();

@@ -92,6 +92,17 @@ export function createEvalUser(db: Db, profile: ProfileInput): Promise<User> {
   });
 }
 
+/** An account for someone trying the site: their own cart and orders, no password. */
+export function createGuest(db: Db, diet: User["diet"]): Promise<User> {
+  return createUser(db, {
+    diet,
+    allergens: [],
+    city: "Bengaluru",
+    email: `guest-${randomUUID()}@guest.twiggy.local`,
+    passwordHash: null,
+  });
+}
+
 function isUniqueViolation(err: unknown): boolean {
   const e = err as { code?: string; cause?: { code?: string } };
   return e?.code === "23505" || e?.cause?.code === "23505";

@@ -1,7 +1,8 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import type { Db } from "@/db/types";
 import { DomainError } from "@/domain/errors";
-import { profilePatch, updateProfile } from "@/domain/users";
+import { createGuest, profilePatch, updateProfile } from "@/domain/users";
+import { publicUser } from "@/lib/user-view";
 import { createTestDb, makeUser } from "./helpers/db";
 
 let db: Db;
@@ -30,5 +31,15 @@ describe("profile edits", () => {
   it("rejects a city Twiggy does not serve", async () => {
     const user = await makeUser(db);
     await expect(updateProfile(db, user.id, { city: "Atlantis" })).rejects.toBeInstanceOf(DomainError);
+  });
+});
+
+describe("guest accounts", () => {
+  it("gives every visitor their own account without a password", async () => {
+    const db = await createTestDb();
+    const [a, b] = [await createGuest(db, "jain"), await createGuest(db, "nonveg")];
+    expect(a.id).not.toBe(b.id);
+    expect(a).toMatchObject({ diet: "jain", passwordHash: null, city: "Bengaluru" });
+    expect(publicUser(a)).toMatchObject({ guest: true });
   });
 });

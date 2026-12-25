@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { GenieEvent } from "@/agent/genie";
 import type { TranscriptItem } from "@/agent/transcript";
 import type { Usual } from "@/domain/memory";
@@ -8,7 +8,8 @@ import type { Moment } from "@/domain/moment";
 import type { PartyView } from "@/domain/party";
 import type { CartView, OrderPreview, OrderView, SearchResult } from "@/domain/views";
 import type { PublicUser } from "@/lib/current-user";
-import { Chai, Chilli, Curry, DishArt, Handi, Jamun, Samosa } from "../food-art";
+import { takeFirstMessage } from "@/lib/first-message";
+import { Chai, DishArt, Handi, Samosa } from "../food-art";
 import { BagIcon, LampIcon, SendIcon } from "../icons";
 import { DishShelf, shelfDishes } from "./dish-shelf";
 import { MicButton } from "./mic-button";
@@ -20,13 +21,6 @@ type StreamEvent = GenieEvent | { type: "conversation"; id: string };
 
 /** Orders in these states never change again, so there is nothing to track live. */
 const FINAL = ["DELIVERED", "CANCELLED"];
-
-const SUGGESTIONS = [
-  { text: "Something spicy under 300", Art: Chilli },
-  { text: "Chicken biryani for two", Art: Handi },
-  { text: "A dessert under 150", Art: Jamun },
-  { text: "A light Jain lunch", Art: Curry },
-];
 
 /** Reads a newline-delimited JSON stream and calls onEvent for each line as it arrives. */
 async function readEvents(res: Response, onEvent: (e: StreamEvent) => void) {
@@ -96,8 +90,7 @@ function ruleFrom(name: string, ok: boolean, result: unknown): "diet" | "allerge
   return null;
 }
 
-/** `craving` is what the visitor typed on the landing page before signing up; it waits in the message box. */
-export function GenieChat({ user, craving = "" }: { user: PublicUser; craving?: string }) {
+export function GenieChat({ user }: { user: PublicUser }) {
   const storageKey = `genie:conversation:${user.id}`;
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [items, setItems] = useState<TranscriptItem[]>([]);
@@ -106,7 +99,7 @@ export function GenieChat({ user, craving = "" }: { user: PublicUser; craving?: 
   const [order, setOrder] = useState<OrderView | null>(null);
   const [celebrate, setCelebrate] = useState(false);
   const [flash, setFlash] = useState<RuleFlash>(null);
-  const [input, setInput] = useState(craving);
+  const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ message: string; retry: string } | null>(null);
   const [announce, setAnnounce] = useState("");
@@ -273,6 +266,16 @@ export function GenieChat({ user, craving = "" }: { user: PublicUser; craving?: 
     }
   }
 
+  // Arriving from the landing page: say what the visitor typed there.
+  const sendFirst = useEffectEvent(() => {
+    const first = takeFirstMessage();
+    if (first) send(first);
+  });
+  useEffect(() => {
+    const timer = setTimeout(sendFirst); // after the first render, so the empty chat never flashes half-sent
+    return () => clearTimeout(timer);
+  }, []);
+
   const statuses = previewStatuses(items);
   const waitingId = [...statuses].find(([, s]) => s === "waiting")?.[0];
   const blocks = toBlocks(items);
@@ -344,12 +347,6 @@ export function GenieChat({ user, craving = "" }: { user: PublicUser; craving?: 
                   {moment?.ideas.map(({ text, art }) => (
                     <button key={text} className="chip-button" onClick={() => send(text)}>
                       <DishArt name={art} size={22} />
-                      {text}
-                    </button>
-                  ))}
-                  {SUGGESTIONS.slice(0, moment ? 2 : 4).map(({ text, Art }, i) => (
-                    <button key={text} className="chip-button" style={{ "--i": i } as React.CSSProperties} onClick={() => send(text)}>
-                      <Art size={22} steam={false} />
                       {text}
                     </button>
                   ))}

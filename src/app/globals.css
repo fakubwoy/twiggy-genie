@@ -2861,6 +2861,19 @@ textarea:focus {
 .craving .suggestions {
   max-width: none;
 }
+.craving-diet {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  border: 0;
+}
+.craving-diet legend {
+  float: left; /* a legend ignores flex; floated, it sits in the row */
+  margin-right: 0.375rem;
+  color: var(--muted);
+}
 .scribbled svg {
   bottom: -0.04em;
 }

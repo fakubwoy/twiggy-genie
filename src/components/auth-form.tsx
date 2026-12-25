@@ -25,10 +25,21 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
     try {
       if (mode === "login") await sendJson("/api/auth/login", { email, password });
       else await sendJson("/api/auth/signup", { email, password, ...profileBody(profile) });
-      // Carry a craving typed on the landing page (?craving=...) through to the chat.
-      const craving = new URLSearchParams(window.location.search).get("craving");
-      router.push(craving ? `/?craving=${encodeURIComponent(craving)}` : "/");
+      router.push("/");
       router.refresh(); // the header is a server component; refresh so it shows the user
+    } catch (err) {
+      setError((err as Error).message);
+      setBusy(false);
+    }
+  }
+
+  async function tryAsGuest() {
+    setBusy(true);
+    setError(null);
+    try {
+      await sendJson("/api/auth/guest", {});
+      router.push("/");
+      router.refresh();
     } catch (err) {
       setError((err as Error).message);
       setBusy(false);
@@ -78,16 +89,8 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
         {busy ? <span className="spinner" aria-label="Please wait" /> : mode === "login" ? "Sign in" : "Create account"}
       </button>
       {mode === "login" && (
-        // The demo account is public (it is in the README), so reviewers can get in with one click.
-        <button
-          type="button"
-          className="button ghost"
-          onClick={() => {
-            setEmail("demo@twiggy-genie.test");
-            setPassword("genie-demo-2026");
-          }}
-        >
-          Fill in the demo account
+        <button type="button" className="button ghost" onClick={tryAsGuest} disabled={busy}>
+          Try it without an account
         </button>
       )}
       <p className="hint center">

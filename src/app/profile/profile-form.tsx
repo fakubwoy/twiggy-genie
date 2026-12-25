@@ -49,7 +49,7 @@ export function ProfileForm({ user }: { user: PublicUser }) {
       <div className="card-head">
         <div>
           <h1>Your profile</h1>
-          <p className="hint">Signed in as {user.email}</p>
+          <p className="hint">{user.guest ? "A guest account, kept in this browser for 7 days." : `Signed in as ${user.email}`}</p>
         </div>
         <Thali size={72} />
       </div>

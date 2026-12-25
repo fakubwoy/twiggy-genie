@@ -6,21 +6,20 @@ import { Chai, Chilli, CurryLeaf, Handi, Samosa, Scooter } from "@/components/fo
 import { LandingDemo } from "@/components/landing-demo";
 import { currentUser } from "@/lib/current-user";
 
-export default function Home({ searchParams }: PageProps<"/">) {
+export default function Home() {
   return (
     <Suspense fallback={<main id="main" className="page" />}>
-      <HomeContent searchParams={searchParams} />
+      <HomeContent />
     </Suspense>
   );
 }
 
-async function HomeContent({ searchParams }: Pick<PageProps<"/">, "searchParams">) {
+async function HomeContent() {
   const user = await currentUser();
   if (user) {
-    const { craving } = await searchParams;
     return (
       <main id="main" className="page wide">
-        <GenieChat user={user} craving={typeof craving === "string" ? craving.slice(0, 200) : ""} />
+        <GenieChat user={user} />
       </main>
     );
   }
@@ -47,7 +46,7 @@ async function HomeContent({ searchParams }: Pick<PageProps<"/">, "searchParams"
         </p>
         <CravingBox />
         <p className="hint">
-          Been here before? <Link href="/login">Sign in</Link>
+          No account needed to try it. <Link href="/signup">Create one</Link> to save your address and allergies.
         </p>
       </section>
 
