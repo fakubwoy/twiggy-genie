@@ -34,11 +34,32 @@ const MAX_HISTORY = 40; // messages of history sent to the model
 
 // The eight Twiggy tools (the same JSON Schemas an MCP client sees) plus Genie's own memory and group tools.
 const GENIE_TOOLS = [...TWIGGY_TOOLS, ...GENIE_ONLY_TOOLS];
-const TOOL_SPECS: ToolSpec[] = GENIE_TOOLS.map((t) => {
+export const TOOL_SPECS: ToolSpec[] = GENIE_TOOLS.map((t) => {
   const parameters: Record<string, unknown> = z.toJSONSchema(t.input, { io: "input" });
   delete parameters.$schema; // providers want a bare schema object
+  allowNulls(parameters as unknown as ObjectSchema);
   return { type: "function", function: { name: t.name, description: t.description, parameters } };
 });
+
+interface ObjectSchema {
+  properties?: Record<string, { type?: string | string[]; enum?: unknown[] }>;
+  required?: string[];
+}
+
+/**
+ * Lets the model write null for an option it does not use. It often sends
+ * {"cuisine": null} instead of leaving cuisine out, and Groq checks the call
+ * against our schema and throws the whole reply away: before this, most of the
+ * "empty" replies were really that. parseArgs drops the nulls again, so the
+ * tools never see them. Only Genie's copy changes; MCP clients get the original.
+ */
+function allowNulls(schema: ObjectSchema) {
+  for (const [name, property] of Object.entries(schema.properties ?? {})) {
+    if (schema.required?.includes(name) || typeof property.type !== "string") continue;
+    property.type = [property.type, "null"];
+    if (property.enum) property.enum = [...property.enum, null];
+  }
+}
 
 /**
  * Runs one user message through Genie: load the conversation, call the model,
@@ -198,9 +219,11 @@ async function executeTool(ctx: { db: Db; user: User }, history: ChatMessage[], 
   }
 }
 
-function parseArgs(call: ToolCall): unknown {
+export function parseArgs(call: ToolCall): unknown {
   try {
-    return call.function.arguments.trim() ? JSON.parse(call.function.arguments) : {};
+    const args = call.function.arguments.trim() ? JSON.parse(call.function.arguments) : {};
+    // null means "not used", see allowNulls.
+    return Object.fromEntries(Object.entries(args).filter(([, value]) => value !== null));
   } catch {
     return { _unparseable: call.function.arguments };
   }

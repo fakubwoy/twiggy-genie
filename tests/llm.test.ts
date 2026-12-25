@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { parseArgs, TOOL_SPECS } from "@/agent/genie";
 import { llmConfig, streamChat, type LlmConfig } from "@/agent/llm";
 
 const cfg: LlmConfig = { provider: "groq", model: "big", fallbackModel: "small", baseUrl: "http://llm.test", apiKey: "k" };
@@ -53,7 +54,32 @@ describe("model calls that fail", () => {
   });
 });
 
+describe("options the model leaves blank", () => {
+  const search = TOOL_SPECS.find((t) => t.function.name === "search_restaurants")!.function.parameters as {
+    properties: Record<string, { type: unknown }>;
+  };
+  const add = TOOL_SPECS.find((t) => t.function.name === "add_to_cart")!.function.parameters as typeof search;
+
+  it("may be null for optional inputs only, so the provider does not reject the call", () => {
+    expect(search.properties.cuisine.type).toEqual(["string", "null"]);
+    expect(add.properties.dish_id.type).toBe("string");
+  });
+
+  it("are dropped before the tool runs", () => {
+    const call = { id: "1", type: "function" as const, function: { name: "search_restaurants", arguments: '{"cuisine":null,"query":"dosa","limit":0}' } };
+    expect(parseArgs(call)).toEqual({ query: "dosa", limit: 0 });
+  });
+});
+
 describe("reading the stream", () => {
+  it("logs an error that arrives inside the stream", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    mockFetch(new Response('event: error\ndata: {"error":{"code":"tool_use_failed"}}\n\n', { status: 200 }));
+    expect((await ask()).message.content).toBeNull();
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("tool_use_failed"));
+    warn.mockRestore();
+  });
+
   it("joins a tool call that arrives in pieces", async () => {
     mockFetch(
       answer(

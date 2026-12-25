@@ -89,6 +89,10 @@ export async function streamChat(
 
   for await (const data of sseData(res.body!)) {
     const chunk = JSON.parse(data);
+    // An error can also arrive after a 200, inside the stream. Whatever came before it is
+    // kept; if that is nothing, the agent loop asks again. Logged, because ignoring it hid
+    // a real bug for days: it looked as if the model had simply said nothing.
+    if (chunk.error) console.warn(`${cfg.provider} (${model}) stream error: ${JSON.stringify(chunk.error).slice(0, 400)}`);
     if (chunk.usage) {
       const input = chunk.usage.prompt_tokens ?? 0;
       // Gemini leaves thinking tokens out of completion_tokens but counts them in total_tokens.
