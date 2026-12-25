@@ -1,4 +1,4 @@
-/* The /evals page. Rows, discs and the dotted bill come from globals.css; this file only lays them out. */
+/* The /evals page. Rows, discs and the dotted bill come from the shared styles; this file only lays them out. */
 .page {
   max-width: 1040px;
   display: grid;

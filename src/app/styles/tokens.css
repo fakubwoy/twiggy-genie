@@ -1,0 +1,87 @@
+/* Colours, sizes and timings, for day and night */
+
+:root {
+  --bg: #f7f3ea;
+  --surface: #fffdf8;
+  --sunken: #efe8da;
+  --ink: #1c2117;
+  --muted: #5f6656;
+  --border: #e2dccd;
+  --accent: #2f6b3a;
+  --accent-hover: #275a31;
+  --accent-ink: #fbfaf4;
+  --accent-soft: #e4efdf;
+  --accent-text: var(--accent);
+  --spice: #b06e12; /* icons on --spice-soft need 3:1 */
+  --spice-soft: #fbefd3;
+  --guard: #4b5bb8;
+  --guard-soft: #e9ebf8;
+  --danger: #b42318;
+  --chilli: #b8391f;
+  --veg: #2f7d3c;
+  --egg: #c98a12;
+  --art-line: #2a2118;
+  --art-paper: var(--surface);
+  --pattern: rgba(47, 107, 58, 0.075);
+  /* A hand-drawn tick, as a data URL so CSS can paint it anywhere. */
+  --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M4.5 12.5 10 18 19.5 6.5' stroke='%23fbfaf4' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --line: #2a2118;
+  --edge: #2a2118; /* border and thin bottom edge of filled buttons */
+  --lift: 0 10px 24px -18px rgba(28, 33, 23, 0.35);
+  --shadow: 0 1px 0 rgba(28, 33, 23, 0.04), var(--lift);
+  --radius: 14px;
+  --radius-sm: 10px;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --d-press: 120ms;
+  --d-fast: 180ms;
+  --d-base: 240ms;
+  --d-slow: 420ms;
+
+  --font-serif: var(--font-display), Georgia, serif;
+  --font-sans: var(--font-ui), system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+
+html {
+  height: 100%;
+  scrollbar-color: var(--border) transparent;
+}
+
+@media (prefers-color-scheme: dark) {
+  /* Night: the same menu, written on a cafe chalkboard. Deep green slate, cream
+     chalk for text, turmeric for the things you press. The food drawings are
+     NOT recoloured: they keep their daytime inks and get a cream cut-out edge,
+     like stickers on the board (see food-art.css). */
+  :root {
+    --bg: #111a15;
+    --surface: #18241d;
+    --sunken: #213028;
+    --ink: #f4ecd9;
+    --muted: #a8b4a5;
+    --border: #2d3f34;
+    --accent: #f0b949;
+    --accent-hover: #f7c966;
+    --accent-ink: #1d1706;
+    --accent-text: #f0c462;
+    --accent-soft: #2b3a25;
+    --spice: #f2c66d;
+    --spice-soft: #2c3524;
+    --guard: #b6bef2;
+    --guard-soft: #262c47;
+    --danger: #ff9d85;
+    --chilli: #f27d5f;
+    --veg: #7ccb82;
+    --egg: #f0c14e;
+    --pattern: rgba(244, 236, 217, 0.035);
+    --line: #5f7566;
+    --edge: #060a07;
+    --art-paper: #f6ecd8;
+    --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M4.5 12.5 10 18 19.5 6.5' stroke='%231d1706' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  }
+  html {
+    color-scheme: dark;
+  }
+}

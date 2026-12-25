@@ -4,7 +4,7 @@ import { Glyph, LampIcon } from "./icons";
 /**
  * A scripted, static mini conversation for the signed-out landing page. It is
  * built from the real chat classes, and CSS plays each piece in once with a
- * fixed delay (see .demo in globals.css). No JavaScript runs here.
+ * fixed delay (see .demo in styles/landing.css). No JavaScript runs here.
  */
 const DELAYS = [0, 600, 1100, 1600, 2300, 2900];
 

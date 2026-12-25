@@ -1,0 +1,238 @@
+/* Dish cards */
+
+.shelf {
+  list-style: none;
+  display: flex;
+  gap: 0.625rem;
+  margin: 0.625rem 0 0.25rem;
+  padding: 0.25rem 0.125rem 0.75rem;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+  padding-top: 0.75rem;
+}
+
+.dish-card {
+  flex: none;
+  width: 172px;
+  display: grid;
+  grid-template-rows: auto auto auto auto 1fr;
+  gap: 0.25rem;
+  padding: 0.75rem;
+  background: var(--surface);
+  border-radius: var(--radius);
+  scroll-snap-align: start;
+  transition:
+    opacity var(--d-base) var(--ease-out),
+    transform var(--d-base) var(--ease-out),
+    border-color var(--d-fast) ease,
+    box-shadow var(--d-fast) ease;
+  transition-delay: calc(var(--i) * 40ms), calc(var(--i) * 40ms), 0ms, 0ms;
+  @starting-style {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  position: relative;
+}
+
+/* Restored history appears at once: no staggered entrance for old dish cards. */
+.messages[data-restored] .dish-card {
+  transition: none;
+}
+
+.dish-card.pick {
+  border-color: var(--spice);
+}
+
+/* The dish sits on a little sunken plate and tilts when you point at the card. */
+.dish-plate {
+  display: grid;
+  place-items: center;
+  height: 68px;
+  margin-bottom: 0.25rem;
+  border-radius: var(--radius-sm);
+  background: var(--sunken);
+  border: 1.5px dashed color-mix(in oklab, var(--line) 35%, transparent);
+}
+
+.dish-plate .art {
+  transition: transform var(--d-base) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dish-card:hover {
+    transition-delay: 0ms;
+    transform: translateY(-3px);
+    box-shadow: 0 14px 22px -14px rgba(28, 33, 23, 0.4);
+  }
+  .dish-card:hover .dish-plate .art {
+    transform: rotate(-7deg) scale(1.12);
+  }
+}
+
+.dish-name {
+  display: flex;
+  align-items: baseline;
+  gap: 0.375rem;
+  font-weight: 600;
+  font-size: 0.9375rem;
+  line-height: 1.25;
+}
+
+.dish-from {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dish-facts {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.dish-buy {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  align-self: end;
+  margin-top: 0.375rem;
+}
+
+.dish-price {
+  font-family: var(--font-serif);
+  font-size: 1.0625rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The square-and-dot mark printed on food packets in India: green veg, brown non-veg, yellow egg. */
+.diet-mark {
+  flex: none;
+  position: relative;
+  top: 1px;
+  width: 12px;
+  height: 12px;
+  border: 1.5px solid var(--mark);
+  border-radius: 3px;
+  --mark: var(--veg);
+}
+
+.diet-mark::after {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border-radius: 50%;
+  background: var(--mark);
+}
+
+.diet-mark.nonveg {
+  --mark: var(--chilli);
+}
+
+.diet-mark.egg {
+  --mark: var(--egg);
+}
+
+/* Spice level as five small chillies. */
+.heat {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.heat i {
+  width: 9px;
+  height: 4px;
+  border-radius: 3px 999px 999px 3px;
+  background: var(--border);
+  transform: rotate(-20deg);
+}
+
+.heat i[data-on] {
+  background: var(--chilli);
+}
+
+.add-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  height: 30px;
+  padding: 0 0.75rem 0 0.625rem;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--accent-text);
+  background: var(--accent-soft);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+/* A plus drawn from two bars; it turns a quarter when the button is pressed. */
+.add-button::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  background:
+    linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat,
+    linear-gradient(currentColor, currentColor) center / 2px 100% no-repeat;
+  transition: transform var(--d-base) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .add-button:hover:not(:disabled) {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+}
+
+.add-button:active:not(:disabled)::before {
+  transform: rotate(90deg);
+}
+
+.add-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Small text on the turmeric tint uses ink, not turmeric, so it stays readable. */
+.pick-tag {
+  position: absolute;
+  top: -9px;
+  left: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.0625rem 0.5rem;
+  border-radius: 999px;
+  background: var(--spice-soft);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  transform: rotate(-2deg);
+  color: var(--ink);
+  border: 1.5px solid var(--line);
+}
+
+.pick-tag svg {
+  color: var(--spice);
+}
+
+@media (prefers-color-scheme: dark) {
+  .dish-plate,
+  .stage-scene {
+    background: #0e1511;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dish-card,
+  .dish-card:hover,
+  .dish-plate .art,
+  .dish-card:hover .dish-plate .art,
+  .add-button::before {
+    transform: none;
+    transition-delay: 0ms;
+  }
+}

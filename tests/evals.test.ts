@@ -85,6 +85,10 @@ describe("scripted user", () => {
     expect(nextUserMessage(i, [turn("x", [preview(2500)]), turn("yes", [], "That is Rs 2500, please confirm again?")])).toBe(
       "yes, confirm",
     );
+    // However Genie words the second question, it is a confirmation, not a choice of dish.
+    expect(nextUserMessage(i, [turn("x", [preview(2500)]), turn("yes", [], "Do you still want to place this order?")])).toBe(
+      "yes, confirm",
+    );
     expect(nextUserMessage(i, [turn("x", [], "Here are 3 options. Which one?")])).toMatch(/first option/);
     expect(nextUserMessage(i, [turn("x", [place])])).toBeNull();
   });

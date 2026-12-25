@@ -6,7 +6,7 @@ import type { CSSProperties, ReactNode } from "react";
  * its outline, hatching instead of gloss, and one turbulence filter (InkFilter,
  * mounted once in the layout) that makes every line wobble like a pen stroke.
  * They are decoration only, so each one is aria-hidden. The motion (steam,
- * bobbing, flames, wheels) is CSS in globals.css under "Food art", and it all
+ * bobbing, flames, wheels) is CSS in src/app/styles/food-art.css, and it all
  * stops for prefers-reduced-motion.
  */
 

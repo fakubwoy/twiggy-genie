@@ -1,0 +1,173 @@
+/* Drawings (src/components/food-art.tsx) and how they move */
+
+.art {
+  display: block;
+  overflow: visible;
+  flex: none;
+}
+
+/* Animated parts rotate and scale around their own box, not the SVG's corner. */
+.art-steam path,
+.art-shine,
+.art-sway,
+.art-flame path,
+.art-wheel,
+.art-pop {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.art-steam path {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2;
+  stroke-linecap: round;
+  opacity: 0;
+  animation: steam 3s ease-in-out infinite;
+}
+
+.art-steam path:nth-child(2) {
+  animation-delay: 1s;
+}
+
+.art-steam path:nth-child(3) {
+  animation-delay: 2s;
+}
+
+.art-shine {
+  opacity: 0.75;
+  animation: shine 3.2s ease-in-out infinite;
+}
+
+.art-shine.late {
+  animation-delay: 1.6s;
+}
+
+.art-sway {
+  animation: sway 4s ease-in-out infinite alternate;
+}
+
+.art-flame path {
+  transform-origin: 50% 100%; /* flames flicker from their base */
+  animation: flicker 0.5s ease-in-out infinite alternate;
+}
+
+.art-flame path:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.art-wheel {
+  animation: spin 0.7s linear infinite;
+}
+
+.art-road {
+  animation: road 0.7s linear infinite;
+}
+
+.art-ride {
+  animation: ride 0.35s ease-in-out infinite alternate;
+}
+
+.art-speed {
+  animation: shine 0.7s ease-in-out infinite;
+}
+
+.art-pop {
+  animation: pop 500ms var(--ease-out) 200ms both;
+}
+
+.bob {
+  animation: bob 5s ease-in-out infinite alternate;
+  animation-delay: calc(var(--i, 0) * -1.3s);
+}
+
+/* Chat empty state: a little table of food. */
+.empty-scene {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.25rem;
+  margin-bottom: -0.25rem;
+}
+
+.empty-scene .art {
+  filter: drop-shadow(0 6px 10px rgba(28, 33, 23, 0.1));
+}
+
+.dish-art {
+  animation: pop 420ms var(--ease-out) both;
+}
+
+@keyframes shine {
+  50% {
+    opacity: 0.2;
+  }
+}
+
+@keyframes sway {
+  from {
+    transform: rotate(-5deg);
+  }
+  to {
+    transform: rotate(5deg);
+  }
+}
+
+@keyframes flicker {
+  to {
+    transform: scaleY(0.8) scaleX(1.08);
+  }
+}
+
+@keyframes road {
+  to {
+    transform: translateX(-24px);
+  }
+}
+
+@keyframes ride {
+  to {
+    transform: translateY(-1px);
+  }
+}
+
+@keyframes bob {
+  from {
+    transform: translateY(0) rotate(-2deg);
+  }
+  to {
+    transform: translateY(-8px) rotate(2deg);
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  /* The sticker edge: four hard shadows, one per side, trace cream around whatever is drawn. */
+  .art,
+  .empty-scene .art,
+  .hero-table .art {
+    filter: drop-shadow(1.5px 0 0 #f6ecd8) drop-shadow(-1.5px 0 0 #f6ecd8) drop-shadow(0 1.5px 0 #f6ecd8)
+      drop-shadow(0 -1.5px 0 #f6ecd8);
+  }
+  /* Steam is not part of the sticker: it stays a soft chalk wisp. */
+  .art-steam path {
+    stroke: #6b5a48;
+  }
+}
+
+/* Reduced motion: the food sits still, steam shows as a faint static wisp. */
+@media (prefers-reduced-motion: reduce) {
+  .art-sway,
+  .art-flame path,
+  .art-wheel,
+  .art-road,
+  .art-ride,
+  .art-shine,
+  .art-speed,
+  .bob {
+    animation: none;
+  }
+  .art-steam path,
+  .genie-avatar .smoke path {
+    animation: none;
+    opacity: 0.35;
+  }
+}

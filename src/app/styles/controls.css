@@ -1,0 +1,391 @@
+/* Buttons, fields and choices */
+
+.form {
+  display: grid;
+  gap: 1rem;
+}
+
+.field {
+  display: grid;
+  gap: 0.375rem;
+  border: 0;
+  min-width: 0;
+}
+
+.field > span,
+.field > legend {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  margin-bottom: 0.125rem;
+}
+
+.section-label {
+  margin-top: 0.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+/* Fields: an ink line, and a turmeric glow when you are typing in them. */
+input:not([type="radio"]):not([type="checkbox"]),
+select,
+textarea {
+  width: 100%;
+  min-height: 44px;
+  font: inherit;
+  font-size: 16px; /* 16px stops iOS zooming into the field */
+  color: inherit;
+  background: var(--surface);
+  border-radius: var(--radius-sm);
+  padding: 0.5625rem 0.75rem;
+  transition:
+    border-color var(--d-fast) ease,
+    box-shadow var(--d-fast) ease;
+  border: 1.5px solid var(--line);
+}
+
+textarea {
+  resize: vertical;
+}
+
+input:not([type="radio"]):not([type="checkbox"]):focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--spice-soft);
+}
+
+input[type="radio"],
+input[type="checkbox"] {
+  accent-color: var(--accent-text);
+}
+
+/* Diet cards: the checked card gets a ring drawn with box-shadow so nothing shifts. */
+.choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.choice {
+  position: relative;
+  display: flex;
+  gap: 0.625rem;
+  padding: 0.75rem 0.875rem;
+  border-radius: 12px;
+  cursor: pointer;
+  transition:
+    background-color var(--d-fast) ease,
+    box-shadow var(--d-fast) ease,
+    transform var(--d-press) var(--ease-out);
+  align-items: center;
+  border: 1.5px solid var(--line);
+  background: var(--surface);
+}
+
+.choice input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.choice:has(input:checked) {
+  background: var(--accent-soft);
+  border-color: var(--accent-text);
+  box-shadow: 0 0 0 1.5px var(--accent-text);
+}
+
+/* The tick is drawn (a rotated corner), not a font character, so it looks the same everywhere. */
+.choice:has(input:checked)::after {
+  content: "";
+  position: absolute;
+  top: 0.5rem;
+  right: 0.625rem;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background:
+    var(--tick) center / 10px no-repeat,
+    var(--accent);
+  animation: pop 320ms var(--ease-out) both;
+}
+
+.choice:active {
+  transform: scale(0.98);
+}
+
+.choice small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+/* Allergy chips use the guard colour: an allergy is a protection, not an error. */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  height: 34px;
+  padding: 0 0.875rem;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  cursor: pointer;
+  transition:
+    background-color var(--d-fast) ease,
+    border-color var(--d-fast) ease,
+    color var(--d-fast) ease,
+    transform var(--d-press) var(--ease-out);
+  border: 1.5px solid var(--line);
+  background: var(--surface);
+}
+
+.chip input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.chip:has(input:checked) {
+  background: var(--guard-soft);
+  border-color: var(--guard);
+  color: var(--guard);
+}
+
+.chip svg {
+  color: var(--muted);
+  transition:
+    color var(--d-fast) ease,
+    transform var(--d-base) var(--ease-out);
+}
+
+.chip:has(input:checked) svg {
+  color: var(--guard);
+  transform: rotate(-8deg) scale(1.1);
+}
+
+.chip:active {
+  transform: scale(0.97);
+}
+
+.error {
+  color: var(--danger);
+  font-size: 0.9375rem;
+}
+
+.success {
+  color: var(--accent-text);
+  font-size: 0.9375rem;
+}
+
+.saved {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--accent-text);
+  font-size: 0.9375rem;
+  transition:
+    opacity var(--d-base) var(--ease-out),
+    transform var(--d-base) var(--ease-out);
+  @starting-style {
+    opacity: 0;
+    transform: translateX(-4px);
+  }
+}
+
+/* Things you press have a 2px edge straight below. Hover raises them a touch, a click sinks them.
+   Filled ones use the edge colour for their border, plain ones the ink line. */
+.button,
+.add-button,
+.chip-button,
+.cart-pill,
+.send {
+  border: 1.5px solid var(--edge);
+  transition:
+    background-color 150ms ease,
+    color 150ms ease,
+    opacity var(--d-base) var(--ease-out),
+    transform var(--d-press) var(--ease-out),
+    box-shadow var(--d-press) var(--ease-out);
+}
+
+.button,
+.add-button,
+.chip-button,
+.cart-pill,
+.send,
+.nav .me,
+.brand-badge,
+.genie-badge {
+  box-shadow: 0 2px 0 var(--edge);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .button:hover:not(:disabled),
+  .chip-button:hover,
+  .cart-pill:hover,
+  .add-button:hover:not(:disabled),
+  .send:hover:not(:disabled),
+  .nav .me:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 3px 0 var(--edge);
+  }
+}
+
+.button:active:not(:disabled),
+.chip-button:active,
+.cart-pill:active,
+.add-button:active:not(:disabled),
+.send:active:not(:disabled),
+.nav .me:active {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 var(--edge);
+}
+
+.button:disabled,
+.add-button:disabled,
+.send:disabled {
+  box-shadow: none;
+}
+
+.button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem;
+  height: 40px;
+  padding: 0 1.125rem;
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.9375rem;
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: var(--accent-ink);
+  cursor: pointer;
+}
+
+.button:hover {
+  text-decoration: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .button:hover {
+    background: var(--accent-hover);
+  }
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.button.small {
+  height: 32px;
+  padding: 0 0.75rem;
+  font-size: 0.875rem;
+}
+
+.button.ghost,
+.button.secondary {
+  color: var(--ink);
+  background: var(--surface);
+  border-color: var(--line);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .button.ghost:hover:not(:disabled) {
+    background: var(--spice-soft);
+  }
+}
+
+.link-button {
+  font: inherit;
+  background: none;
+  border: 0;
+  color: var(--muted);
+  cursor: pointer;
+  transition: color 150ms ease;
+}
+
+.link-button:hover {
+  color: var(--ink);
+}
+
+.spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+.choice .art {
+  flex: none;
+  transition: transform var(--d-base) var(--ease-out);
+}
+
+.choice:has(input:checked) .art {
+  transform: rotate(-8deg) scale(1.12);
+}
+
+/* The browser's dropdown arrow is replaced by our own chevron. */
+select {
+  appearance: none;
+  padding-right: 2.25rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='m6 9 6 6 6-6' stroke='%237a7f70' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 16px;
+  cursor: pointer;
+}
+
+/* No browser spinner arrows on the budget field. */
+input[type="number"] {
+  appearance: textfield;
+}
+
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  appearance: none;
+}
+
+@media (max-width: 520px) {
+  .row,
+  .choices {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button,
+  .chip-button,
+  .add-button,
+  .send,
+  .cart-pill,
+  .nav .me,
+  .choice,
+  .chip {
+    transform: none !important;
+  }
+  .choice .art,
+  .choice:has(input:checked) .art,
+  .chip svg,
+  .chip:has(input:checked) svg {
+    transform: none;
+  }
+  .choice:has(input:checked)::after {
+    animation: none;
+  }
+}
