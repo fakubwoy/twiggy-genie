@@ -297,7 +297,8 @@ The user says who is eating with them, and Genie saves the list on the cart with
 
 `mic-button.tsx` records with `MediaRecorder`, and `POST /api/transcribe` (`src/agent/speech.ts`) sends the recording to Whisper on Groq. The first version used the browser's own speech recognition. That is free, but only some browsers have it, and Brave shows the feature without the service behind it.
 
-- **Model.** `whisper-large-v3`, not the cheaper turbo: on test recordings turbo garbled Hinglish. At $0.111 an hour and a 10 second minimum, a recording costs about $0.0003.
+- **Live words.** Whisper takes whole recordings, not a stream. So while the user talks, the browser sends the recording so far about every 1.5 seconds and replaces the text in the box, one request at a time, and only if it heard someone speak. When the user stops, the full recording is written down once more, because later words often correct earlier ones. Typing takes over: it ends the recording and keeps the text.
+- **Model.** `whisper-large-v3`, not the cheaper turbo: on test recordings turbo garbled Hinglish. At $0.111 an hour and a 10 second minimum, one request costs about $0.0003, and a five second order with live words about $0.0015.
 - **Hint.** The request carries a sample sentence with dish names and Hinglish in Latin letters. Without it Hinglish came back translated or in another script, and "Jain" was heard as "Jane". It leaves out any "yes, order it", so unclear audio is not nudged towards a yes.
 - **Silence.** Whisper writes "Thank you." when nobody speaks. It also reports how likely that is, and `spokenText` drops those parts.
 - **The user sends it, not the app.** The words land in the message box. Sending a message or leaving the chat throws away a recording that is still running.

@@ -22,7 +22,7 @@ type StreamEvent = GenieEvent | { type: "conversation"; id: string };
 /** What the empty message box says while the microphone is in use. */
 const VOICE_HINT: Record<VoiceState, string> = {
   idle: "Tell Genie what you want",
-  listening: "Listening... tap the mic when you are done",
+  listening: "Listening... just talk",
   writing: "Writing that down...",
 };
 
@@ -116,6 +116,7 @@ export function GenieChat({ user }: { user: PublicUser }) {
   const [party, setParty] = useState<PartyView | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const composer = useRef<HTMLTextAreaElement>(null);
+  const typedBefore = useRef(""); // what the message box held when the microphone was tapped
   const sheet = useRef<HTMLDialogElement>(null);
   const spokenStatus = useRef<string | null>(null);
   // True while the view should follow new content; false once the user scrolls up to read back.
@@ -459,7 +460,10 @@ export function GenieChat({ user }: { user: PublicUser }) {
             ref={composer}
             rows={1}
             value={input}
-            onChange={(e) => setInput(e.target.value)}
+            onChange={(e) => {
+              setInput(e.target.value);
+              setVoice("idle"); // typing takes over from the microphone
+            }}
             onKeyDown={(e) => {
               // Enter sends; Shift+Enter adds a new line.
               if (e.key === "Enter" && !e.shiftKey) {
@@ -474,12 +478,12 @@ export function GenieChat({ user }: { user: PublicUser }) {
           <MicButton
             state={voice}
             disabled={busy}
-            onState={setVoice}
-            onText={(text) => {
-              // Added to what is already typed, and ready to read, fix and send.
-              setInput((typed) => (typed.trim() ? `${typed.trim()} ${text}` : text));
-              composer.current?.focus();
+            onState={(next) => {
+              if (next === "listening") typedBefore.current = input.trim();
+              setVoice(next);
             }}
+            // The words go after anything that was typed before the microphone was tapped.
+            onText={(text) => setInput([typedBefore.current, text].filter(Boolean).join(" "))}
             onProblem={(message) => setError(message ? { message, retry: "" } : null)}
           />
           <button className="send" disabled={busy || !input.trim()} aria-label="Send">

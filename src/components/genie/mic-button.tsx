@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useEffectEvent, useRef, useSyncExternalStore } from "react";
 import { Glyph } from "../icons";
 
 export type VoiceState = "idle" | "listening" | "writing";
 
 const MAX_SECONDS = 30; // stops a forgotten recording
+const LIVE_EVERY_MS = 1500; // how often the words so far are written down while you speak
+const SPEECH_LEVEL = 0.01; // loudness (0 to 1) that counts as somebody talking
 
 function microphoneProblem(err: unknown): string {
   const name = err instanceof DOMException ? err.name : "";
@@ -14,12 +16,51 @@ function microphoneProblem(err: unknown): string {
   return "The microphone could not be started. Check that no other app is using it.";
 }
 
+/** Sends a recording to the server. Throws with a message for the user. */
+async function writeDown(audio: Blob): Promise<string> {
+  const res = await fetch("/api/transcribe", { method: "POST", headers: { "content-type": audio.type }, body: audio }).catch(() => {
+    throw new Error("I could not reach the server. Please try again.");
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error?.message ?? "I could not write that down. Please try again or type it.");
+  return data.text;
+}
+
+/** Tells whether somebody has spoken since the last time it was asked, so silence is not sent (or paid for). */
+function speechMeter(stream: MediaStream) {
+  const context = new AudioContext();
+  context.resume().catch(() => {}); // it fails only when the recording ends first
+  const analyser = context.createAnalyser();
+  context.createMediaStreamSource(stream).connect(analyser);
+  const samples = new Float32Array(analyser.fftSize);
+  let heard = false;
+  const timer = setInterval(() => {
+    analyser.getFloatTimeDomainData(samples);
+    const loudness = Math.sqrt(samples.reduce((sum, x) => sum + x * x, 0) / samples.length);
+    if (loudness > SPEECH_LEVEL) heard = true;
+  }, 100);
+  return {
+    heardSpeech() {
+      // A browser may keep the meter paused (Firefox does at times). Then it reads
+      // silence, so assume speech rather than never showing any words.
+      const answer = heard || context.state !== "running";
+      heard = false;
+      return answer;
+    },
+    close() {
+      clearInterval(timer);
+      void context.close();
+    },
+  };
+}
+
 /**
- * Speak instead of typing: tap to record, tap again to stop. The server turns
- * the recording into text (src/agent/speech.ts), so this needs no speech
- * recognition from the browser. The words land in the message box and are NOT
- * sent automatically: a misheard "yes" must never place an order, so the user
- * always reads and sends the text themselves.
+ * Speak instead of typing. While you talk, the recording so far is sent to the
+ * server (src/agent/speech.ts) every moment and the words appear in the message
+ * box; the whole recording is written down once more at the end, because later
+ * words often correct earlier ones. This needs no speech recognition from the
+ * browser. Nothing is sent to Genie automatically: a misheard "yes" must never
+ * place an order, so the user always reads and sends the text themselves.
  */
 export function MicButton({
   state,
@@ -28,9 +69,11 @@ export function MicButton({
   onText,
   onProblem,
 }: {
+  /** Owned by the chat. Setting it to "idle" from there (the user starts typing) drops the recording. */
   state: VoiceState;
   disabled: boolean;
   onState: (state: VoiceState) => void;
+  /** Everything heard in this recording so far, replacing the text of the call before. */
   onText: (text: string) => void;
   /** A message when something went wrong, or null when a new recording starts. */
   onProblem: (message: string | null) => void;
@@ -44,19 +87,21 @@ export function MicButton({
   );
   const recorder = useRef<MediaRecorder | null>(null);
   const starting = useRef(false); // true while the browser asks for permission
-  // Counts recordings. Sending a message or leaving the chat raises it, and
-  // whatever an older recording still delivers is then thrown away.
+  // Counts recordings. Dropping one raises it, and whatever that recording
+  // still delivers is then ignored.
   const current = useRef(0);
 
+  function drop() {
+    current.current++;
+    if (recorder.current?.state === "recording") recorder.current.stop();
+  }
+  // Sending a message, or typing, ends the listening. So does leaving the chat.
+  const goIdle = useEffectEvent(() => onState("idle"));
   useEffect(() => {
-    const drop = () => {
-      current.current++;
-      if (recorder.current?.state === "recording") recorder.current.stop();
-      onState("idle");
-    };
-    if (disabled) drop();
-    return drop;
-  }, [disabled, onState]);
+    if (disabled) goIdle();
+    if (disabled || state === "idle") drop();
+  }, [disabled, state]);
+  useEffect(() => drop, []);
 
   if (!supported) return null;
 
@@ -64,22 +109,51 @@ export function MicButton({
     if (starting.current) return;
     starting.current = true;
     const id = ++current.current;
+    const wanted = () => id === current.current;
     onProblem(null);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const release = () => stream.getTracks().forEach((t) => t.stop()); // turns the browser's recording light off
-      if (id !== current.current) return release();
+      if (!wanted()) return release();
+
       const rec = new MediaRecorder(stream);
-      const parts: Blob[] = [];
+      const meter = speechMeter(stream);
       const limit = setTimeout(() => rec.stop(), MAX_SECONDS * 1000);
-      rec.ondataavailable = (e) => parts.push(e.data);
-      rec.onstop = () => {
-        clearTimeout(limit);
-        release();
-        // Firefox names the audio type only on the data, not on the recorder.
-        if (id === current.current) write(id, new Blob(parts, { type: parts[0]?.type }));
+      const parts: Blob[] = [];
+      // Firefox names the audio type only on the data, not on the recorder.
+      const soFar = () => new Blob(parts, { type: parts[0]?.type });
+      let shown = ""; // the words in the box from this recording
+      let asking = false; // one live request at a time, so answers cannot overtake each other
+      let ended = false;
+
+      rec.ondataavailable = async (e) => {
+        parts.push(e.data);
+        if (ended || asking || !wanted() || rec.state !== "recording" || !meter.heardSpeech()) return;
+        asking = true;
+        // A failed live update is not worth a message: the next one, or the final one, makes up for it.
+        const text = await writeDown(soFar()).catch(() => "");
+        asking = false;
+        if (text && !ended && wanted()) onText((shown = text));
       };
-      rec.start();
+      rec.onstop = async () => {
+        ended = true;
+        clearTimeout(limit);
+        meter.close();
+        release();
+        if (!wanted()) return;
+        onState("writing");
+        try {
+          const text = await writeDown(soFar());
+          if (!wanted()) return;
+          if (text) onText(text);
+          else if (!shown) onProblem("I did not hear anything. Tap the microphone and try again.");
+        } catch (err) {
+          if (wanted() && !shown) onProblem((err as Error).message);
+        }
+        if (wanted()) onState("idle");
+      };
+
+      rec.start(LIVE_EVERY_MS); // hands over a piece of audio this often
       recorder.current = rec;
       onState("listening");
     } catch (err) {
@@ -89,22 +163,7 @@ export function MicButton({
     }
   }
 
-  async function write(id: number, audio: Blob) {
-    onState("writing");
-    try {
-      const res = await fetch("/api/transcribe", { method: "POST", headers: { "content-type": audio.type }, body: audio });
-      const data = await res.json().catch(() => ({}));
-      if (id !== current.current) return;
-      if (!res.ok) onProblem(data.error?.message ?? "I could not write that down. Please try again or type it.");
-      else if (data.text) onText(data.text);
-      else onProblem("I did not hear anything. Tap the microphone and try again.");
-    } catch {
-      if (id === current.current) onProblem("I could not reach the server. Please try again.");
-    }
-    if (id === current.current) onState("idle");
-  }
-
-  const label = { idle: "Speak your order", listening: "Stop and write it down", writing: "Writing it down" }[state];
+  const label = { idle: "Speak your order", listening: "Stop listening", writing: "Writing it down" }[state];
   return (
     <button
       type="button"

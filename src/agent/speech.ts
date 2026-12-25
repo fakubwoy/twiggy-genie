@@ -6,7 +6,7 @@ import { HttpError } from "@/lib/http";
  *
  * whisper-large-v3 and not the cheaper turbo: on test recordings turbo garbled
  * Hinglish and invented words out of silence. Groq bills at least 10 seconds
- * per file at $0.111 an hour, so one recording costs about $0.0003.
+ * per file at $0.111 an hour, so one request costs about $0.0003.
  */
 const URL = "https://api.groq.com/openai/v1/audio/transcriptions";
 const MODEL = "whisper-large-v3";
