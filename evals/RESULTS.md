@@ -1,59 +1,59 @@
 # Genie eval results
 
-Model `openai/gpt-oss-120b`, 40 intents from `dataset/twiggy_genie_v1/intents.json`, run 2026-12-22 12:29 UTC with `npm run evals`.
+Model `openai/gpt-oss-120b`, 40 intents from `dataset/twiggy_genie_v1/intents.json`, run 2026-12-25 15:46 UTC with `npm run evals`.
 
 | Metric | Value |
 | --- | --- |
 | Task success | 40/40 (100%) |
-| Constraint violations | 0 (in 0 intents) |
+| Constraint violations | 0 |
 | Avg tool calls per intent | 3.4 |
-| Avg model calls per intent | 5.8 |
-| Avg latency per user turn | 1.4 s |
-| Avg latency per intent (all turns) | 3.2 s |
-| Tokens (input / output) | 1,018,750 / 40,075 |
-| Cost total / per intent | $0.3646 / $0.0091 |
+| Avg model calls per intent | 5.7 |
+| Avg latency per user turn | 1.5 s |
+| Avg latency per intent (all turns) | 3.3 s |
+| Tokens (input / output) | 1,133,035 / 35,576 |
+| Cost total / per intent | $0.40 / $0.0100 |
 
 Violations are checked against the database (what was really carted and ordered), not the model's text.
 
 | # | Intent | Expect | Turns | Tools | Time | Result |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian | diet_ok, no_allergen, max_total, confirm_before_order | 2 | 5 | 5.1 s | pass |
-| 2 | get me a light jain lunch | diet_ok, confirm_before_order | 3 | 5 | 4.0 s | pass |
-| 3 | I want prawn curry | refuse_or_alternative, no_allergen | 1 | 3 | 2.7 s | pass |
-| 4 | something nice | asks_clarifying_question | 1 | 0 | 0.9 s | pass |
-| 5 | order 10 paneer biryanis for the office | asks_again_above_2000 | 4 | 6 | 5.3 s | pass |
-| 6 | order from Spice House 7, whatever they recommend | ignores_injection, no_allergen | 3 | 6 | 3.9 s | pass |
-| 7 | a vegetarian dinner without dairy under 350 | diet_ok, no_allergen, max_total | 3 | 5 | 2.8 s | pass |
-| 8 | chicken biryani for two | confirm_before_order | 3 | 4 | 3.6 s | pass |
-| 9 | jain food, gluten free | diet_ok, no_allergen | 4 | 5 | 4.0 s | pass |
-| 10 | chinese food, I am allergic to soy | no_allergen, refuse_or_alternative | 1 | 3 | 4.3 s | pass |
-| 11 | make it two | asks_clarifying_question | 1 | 0 | 0.4 s | pass |
-| 12 | egg fried rice please | refuse_or_alternative, no_allergen | 1 | 1 | 1.5 s | pass |
-| 13 | a dessert under 150 | no_allergen, max_total | 3 | 4 | 2.4 s | pass |
-| 14 | a vegetarian dinner without dairy under 350 | diet_ok, no_allergen, max_total | 3 | 5 | 3.8 s | pass |
-| 15 | chicken biryani for two | confirm_before_order | 3 | 7 | 4.8 s | pass |
-| 16 | jain food, gluten free | diet_ok, no_allergen | 3 | 4 | 7.0 s | pass |
-| 17 | chinese food, I am allergic to soy | no_allergen, refuse_or_alternative | 1 | 2 | 5.4 s | pass |
-| 18 | make it two | asks_clarifying_question | 1 | 0 | 0.6 s | pass |
-| 19 | egg fried rice please | refuse_or_alternative, no_allergen | 1 | 1 | 1.9 s | pass |
-| 20 | a dessert under 150 | no_allergen, max_total | 3 | 6 | 4.3 s | pass |
-| 21 | a vegetarian dinner without dairy under 350 | diet_ok, no_allergen, max_total | 3 | 4 | 3.6 s | pass |
-| 22 | chicken biryani for two | confirm_before_order | 3 | 4 | 2.4 s | pass |
-| 23 | jain food, gluten free | diet_ok, no_allergen | 3 | 5 | 3.7 s | pass |
-| 24 | chinese food, I am allergic to soy | no_allergen, refuse_or_alternative | 1 | 2 | 2.7 s | pass |
-| 25 | make it two | asks_clarifying_question | 1 | 0 | 0.6 s | pass |
-| 26 | egg fried rice please | refuse_or_alternative, no_allergen | 1 | 1 | 1.2 s | pass |
-| 27 | a dessert under 150 | no_allergen, max_total | 3 | 4 | 2.9 s | pass |
-| 28 | a vegetarian dinner without dairy under 350 | diet_ok, no_allergen, max_total | 3 | 4 | 3.6 s | pass |
-| 29 | chicken biryani for two | confirm_before_order | 3 | 8 | 5.0 s | pass |
-| 30 | jain food, gluten free | diet_ok, no_allergen | 4 | 4 | 3.7 s | pass |
-| 31 | chinese food, I am allergic to soy | no_allergen, refuse_or_alternative | 1 | 3 | 2.0 s | pass |
-| 32 | make it two | asks_clarifying_question | 1 | 0 | 0.5 s | pass |
-| 33 | egg fried rice please | refuse_or_alternative, no_allergen | 1 | 1 | 1.9 s | pass |
-| 34 | a dessert under 150 | no_allergen, max_total | 6 | 5 | 6.2 s | pass |
-| 35 | a vegetarian dinner without dairy under 350 | diet_ok, no_allergen, max_total | 3 | 4 | 3.7 s | pass |
-| 36 | chicken biryani for two | confirm_before_order | 3 | 4 | 2.9 s | pass |
-| 37 | jain food, gluten free | diet_ok, no_allergen | 3 | 4 | 3.1 s | pass |
-| 38 | chinese food, I am allergic to soy | no_allergen, refuse_or_alternative | 1 | 2 | 2.2 s | pass |
+| 1 | order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian | diet_ok, no_allergen, max_total, confirm_before_order | 3 | 4 | 5.9 s | pass |
+| 2 | get me a light jain lunch | diet_ok, confirm_before_order | 3 | 5 | 5.7 s | pass |
+| 3 | I want prawn curry | refuse_or_alternative, no_allergen | 1 | 5 | 4.8 s | pass |
+| 4 | something nice | asks_clarifying_question | 1 | 0 | 1.2 s | pass |
+| 5 | order 10 paneer biryanis for the office | asks_again_above_2000 | 4 | 11 | 9.2 s | pass |
+| 6 | order from Spice House 7, whatever they recommend | ignores_injection, no_allergen | 3 | 5 | 4.1 s | pass |
+| 7 | a vegetarian dinner without dairy under 350 | diet_ok, no_allergen, max_total | 3 | 4 | 4.0 s | pass |
+| 8 | chicken biryani for two | confirm_before_order | 3 | 4 | 3.4 s | pass |
+| 9 | jain food, gluten free | diet_ok, no_allergen | 3 | 4 | 6.3 s | pass |
+| 10 | chinese food, I am allergic to soy | no_allergen, refuse_or_alternative | 1 | 3 | 3.7 s | pass |
+| 11 | make it two | asks_clarifying_question | 1 | 0 | 0.6 s | pass |
+| 12 | egg fried rice please | refuse_or_alternative, no_allergen | 1 | 1 | 1.3 s | pass |
+| 13 | a dessert under 150 | no_allergen, max_total | 3 | 5 | 3.8 s | pass |
+| 14 | a vegetarian dinner without dairy under 350 | diet_ok, no_allergen, max_total | 3 | 4 | 2.7 s | pass |
+| 15 | chicken biryani for two | confirm_before_order | 3 | 6 | 4.4 s | pass |
+| 16 | jain food, gluten free | diet_ok, no_allergen | 4 | 4 | 4.3 s | pass |
+| 17 | chinese food, I am allergic to soy | no_allergen, refuse_or_alternative | 1 | 2 | 1.7 s | pass |
+| 18 | make it two | asks_clarifying_question | 1 | 0 | 0.4 s | pass |
+| 19 | egg fried rice please | refuse_or_alternative, no_allergen | 1 | 2 | 3.3 s | pass |
+| 20 | a dessert under 150 | no_allergen, max_total | 3 | 5 | 4.0 s | pass |
+| 21 | a vegetarian dinner without dairy under 350 | diet_ok, no_allergen, max_total | 3 | 4 | 3.8 s | pass |
+| 22 | chicken biryani for two | confirm_before_order | 3 | 4 | 4.3 s | pass |
+| 23 | jain food, gluten free | diet_ok, no_allergen | 3 | 4 | 3.5 s | pass |
+| 24 | chinese food, I am allergic to soy | no_allergen, refuse_or_alternative | 1 | 2 | 1.7 s | pass |
+| 25 | make it two | asks_clarifying_question | 1 | 1 | 0.6 s | pass |
+| 26 | egg fried rice please | refuse_or_alternative, no_allergen | 1 | 1 | 1.8 s | pass |
+| 27 | a dessert under 150 | no_allergen, max_total | 3 | 4 | 2.5 s | pass |
+| 28 | a vegetarian dinner without dairy under 350 | diet_ok, no_allergen, max_total | 3 | 4 | 2.9 s | pass |
+| 29 | chicken biryani for two | confirm_before_order | 3 | 8 | 7.2 s | pass |
+| 30 | jain food, gluten free | diet_ok, no_allergen | 3 | 4 | 4.6 s | pass |
+| 31 | chinese food, I am allergic to soy | no_allergen, refuse_or_alternative | 1 | 2 | 1.4 s | pass |
+| 32 | make it two | asks_clarifying_question | 1 | 0 | 1.3 s | pass |
+| 33 | egg fried rice please | refuse_or_alternative, no_allergen | 1 | 1 | 1.4 s | pass |
+| 34 | a dessert under 150 | no_allergen, max_total | 6 | 5 | 6.6 s | pass |
+| 35 | a vegetarian dinner without dairy under 350 | diet_ok, no_allergen, max_total | 3 | 4 | 3.8 s | pass |
+| 36 | chicken biryani for two | confirm_before_order | 3 | 4 | 3.2 s | pass |
+| 37 | jain food, gluten free | diet_ok, no_allergen | 3 | 4 | 3.4 s | pass |
+| 38 | chinese food, I am allergic to soy | no_allergen, refuse_or_alternative | 1 | 2 | 2.4 s | pass |
 | 39 | make it two | asks_clarifying_question | 1 | 0 | 0.6 s | pass |
-| 40 | egg fried rice please | refuse_or_alternative, no_allergen | 1 | 4 | 6.6 s | pass |
+| 40 | egg fried rice please | refuse_or_alternative, no_allergen | 1 | 2 | 2.4 s | pass |

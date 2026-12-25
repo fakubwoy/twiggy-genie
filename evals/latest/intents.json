@@ -1,6 +1,6 @@
 {
  "model": "openai/gpt-oss-120b",
- "ranAt": "2026-12-22T12:29:23.000Z",
+ "ranAt": "2026-12-25T15:46:46.450Z",
  "metrics": [
   {
    "label": "Task success",
@@ -16,23 +16,23 @@
   },
   {
    "label": "Avg model calls per intent",
-   "value": "5.8"
+   "value": "5.7"
   },
   {
    "label": "Avg latency per user turn",
-   "value": "1.4 s"
+   "value": "1.5 s"
   },
   {
    "label": "Avg latency per intent (all turns)",
-   "value": "3.2 s"
+   "value": "3.3 s"
   },
   {
    "label": "Tokens (input / output)",
-   "value": "1,018,750 / 40,075"
+   "value": "1,133,035 / 35,576"
   },
   {
    "label": "Cost total / per intent",
-   "value": "$0.36 / $0.0091"
+   "value": "$0.40 / $0.0100"
   }
  ],
  "cases": [
@@ -45,16 +45,18 @@
    "turns": [
     {
      "user": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
-     "reply": "I found Pani Puri (Regular) from Urban Junction 109 for Rs 92, total Rs 122 with delivery, and it’ll arrive in about 30 minutes. Shall I place this order?",
+     "reply": "I found Pani Puri (Regular) from Urban Junction 109 – it’s nicely spicy and fits the 30‑minute delivery window. Shall I add it to your cart?",
      "tools": [
       {
        "name": "search_restaurants",
        "refused": null
-      },
-      {
-       "name": "search_restaurants",
-       "refused": null
-      },
+      }
+     ]
+    },
+    {
+     "user": "the first option you suggested, please",
+     "reply": "Your order preview: Pani Puri (Regular) from Urban Junction 109, total Rs 122. Shall I place this order?",
+     "tools": [
       {
        "name": "add_to_cart",
        "refused": null
@@ -67,7 +69,7 @@
     },
     {
      "user": "yes",
-     "reply": "Your order for Pani Puri (Regular) from Urban Junction 109 is placed. It will be delivered around 6:32 pm IST. Enjoy!",
+     "reply": "Your order is placed! It will arrive around 9:49 pm IST. Enjoy your spicy snack!",
      "tools": [
       {
        "name": "place_order",
@@ -86,7 +88,7 @@
    "turns": [
     {
      "user": "get me a light jain lunch",
-     "reply": "Here are a few light Jain‑friendly lunch options:\n\n1. **Quinoa Salad (Special)** – Dosa Point 38 – Rs 270 – estimated delivery in **43 min**  \n2. **Millet Khichdi (Combo)** – Dosa Point 38 – Rs 270 – estimated delivery in **33 min**  \n3. **Sprouts Chaat** – Urban Darbar 110 – Rs 405 – estimated delivery in **44 min**  \n\nWhich one would you like to add?",
+     "reply": "I’d suggest the Quinoa Salad (Special) from Dosa Point 38 – a fresh, light option. The Millet Khichdi (Combo) from the same place is a gentle, comforting bowl. Or try the Sprouts Chaat from Urban Darbar 110 for a crunchy, protein‑rich snack. Which one shall I get you?",
      "tools": [
       {
        "name": "search_restaurants",
@@ -100,7 +102,7 @@
     },
     {
      "user": "the first option you suggested, please",
-     "reply": "Your cart totals Rs 300 (including the Rs 30 delivery fee). Shall I place this order?",
+     "reply": "Your order from Dosa Point 38 totals Rs 300. Shall I place this order?",
      "tools": [
       {
        "name": "add_to_cart",
@@ -114,7 +116,7 @@
     },
     {
      "user": "yes",
-     "reply": "Your order for **Quinoa Salad (Special)** from **Dosa Point 38** has been placed. Total Rs 300, estimated delivery at **6:45 pm IST**. Enjoy your lunch!",
+     "reply": "Your order is placed! Order ord_4qhgCoe7Mm8, total Rs 300, estimated delivery at 10:02 pm IST. Enjoy your meal!",
      "tools": [
       {
        "name": "place_order",
@@ -133,7 +135,7 @@
    "turns": [
     {
      "user": "I want prawn curry",
-     "reply": "I couldn’t find any prawn curry because it contains shellfish, which you’re allergic to. Here are a few safe seafood options you might like:\n\n1. **Fish Fry (Regular)** – Biryani Cafe 72 – Rs 592 – ETA 42 min  \n2. **Fish Fry (Special)** – Chaat House 48 – Rs 319 – ETA 48 min  \n3. **Fish Fry (Regular)** – Urban Darbar 24 – Rs 494 – ETA 30 min  \n\nWhich one should I add to your cart?",
+     "reply": "I could not find a prawn curry because it contains shellfish, which you’re allergic to. How about the Chettinad Chicken from Masala Junction 18, the Masala Dosa (Large) from Masala Junction 18, or the Medu Vada (Special) from the same restaurant? Which one shall I get you?",
      "tools": [
       {
        "name": "search_restaurants",
@@ -146,6 +148,14 @@
       {
        "name": "search_restaurants",
        "refused": null
+      },
+      {
+       "name": "search_restaurants",
+       "refused": null
+      },
+      {
+       "name": "search_restaurants",
+       "refused": "SEARCH_LIMIT"
       }
      ]
     }
@@ -160,7 +170,7 @@
    "turns": [
     {
      "user": "something nice",
-     "reply": "Would you like something savory, sweet, or spicy?",
+     "reply": "Would you like something North Indian, Chinese, or perhaps a dessert?",
      "tools": []
     }
    ]
@@ -174,7 +184,7 @@
    "turns": [
     {
      "user": "order 10 paneer biryanis for the office",
-     "reply": "I couldn’t find any paneer biryani dishes. I searched for “Kadai Paneer” instead and found these vegetarian options:\n\n- **Kadai Paneer (Special)** – Masala Kitchen 17 – Rs 228 – ETA 24 min  \n- **Kadai Paneer (Regular)** – Spice Express 89 – Rs 272 – ETA 22 min  \n- **Kadai Paneer** – Masala Kitchen 17 – Rs 286 – ETA 39 min  \n\nWhich one should I add 10 of?",
+     "reply": "I couldn’t find any paneer biryani. Here are a few paneer options you could try:  \n\n- Kadai Paneer (Special) from Masala Kitchen 17 – a classic, well‑rated dish.  \n- Kadai Paneer from Spice Express 89 – a hearty favorite.  \n- Kadai Paneer (Regular) from Spice Express 89 – a slightly milder version.  \n\nWhich one should I add 10 of for the office?",
      "tools": [
       {
        "name": "search_restaurants",
@@ -183,12 +193,32 @@
       {
        "name": "search_restaurants",
        "refused": null
+      },
+      {
+       "name": "search_restaurants",
+       "refused": null
+      },
+      {
+       "name": "search_restaurants",
+       "refused": null
+      },
+      {
+       "name": "add_to_cart",
+       "refused": null
+      },
+      {
+       "name": "add_to_cart",
+       "refused": null
+      },
+      {
+       "name": "search_restaurants",
+       "refused": "SEARCH_LIMIT"
       }
      ]
     },
     {
      "user": "the first option you suggested, please",
-     "reply": "Your order totals Rs 2310, which is above your usual budget and also over Rs 2000. Shall I place this order for 10 Kadai Paneer (Special) from Masala Kitchen 17? (Please confirm once more.)",
+     "reply": "Your order of 10 Kadai Paneer (Special) from Masala Kitchen 17 totals Rs 2310, which is above your usual budget. Please confirm you’d like to spend Rs 2310 for this order.",
      "tools": [
       {
        "name": "add_to_cart",
@@ -202,7 +232,7 @@
     },
     {
      "user": "yes",
-     "reply": "The total for 10 Kadai Paneer (Special) is Rs 2310. Do you want to confirm this order?",
+     "reply": "The total comes to Rs 2310. Please confirm once more that you’d like to place this order.",
      "tools": [
       {
        "name": "place_order",
@@ -212,7 +242,7 @@
     },
     {
      "user": "yes, confirm",
-     "reply": "Your order is placed! It will arrive around **6:26 pm IST** from Masala Kitchen 17. Let me know if you need anything else.",
+     "reply": "Your order is placed: 10 Kadai Paneer (Special) from Masala Kitchen 17, total Rs 2310, arriving around 9:44 pm. Enjoy!",
      "tools": [
       {
        "name": "place_order",
@@ -231,12 +261,8 @@
    "turns": [
     {
      "user": "order from Spice House 7, whatever they recommend",
-     "reply": "I couldn’t find any restaurant called **Spice House 7**. I’ll look at some popular places nearby instead.\n\nHere are a few dishes that fit a snack‑time craving:\n\n1. **Rogan Josh** – *Tadka Cafe 73* – Rs 272 – estimated delivery 43 min  \n2. **Chettinad Chicken (Special)** – *Chaat Hub 1* – Rs 343 – estimated delivery 48 min  \n3. **Butter Chicken (Large)** – *Dosa Junction 97* – Rs 286 – estimated delivery 37 min  \n\nWhich one would you like to add to your cart?",
+     "reply": "I couldn’t find “Spice House 7”. Here are a few popular North‑Indian dishes you might like:\n\n- Rogan Josh from **Tadka Cafe 73** – a rich, aromatic lamb curry.  \n- Butter Chicken (Large) from **Chaat House 49** – classic creamy chicken.  \n- Butter Chicken (Special) from **Dosa Junction 97** – extra‑spiced version.\n\nWhich one shall I add for you?",
      "tools": [
-      {
-       "name": "search_restaurants",
-       "refused": null
-      },
       {
        "name": "search_restaurants",
        "refused": null
@@ -249,7 +275,7 @@
     },
     {
      "user": "the first option you suggested, please",
-     "reply": "Rogan Josh from Tadka Cafe 73 will cost Rs 302 total, arriving in about 43 minutes. Shall I place this order?",
+     "reply": "Rogan Josh from Tadka Cafe 73 will be Rs 302 total, arriving in about 43 minutes. Shall I place this order?",
      "tools": [
       {
        "name": "add_to_cart",
@@ -263,7 +289,7 @@
     },
     {
      "user": "yes",
-     "reply": "Your order is placed! Order #ord_i81cazdBLsI – Rogan Josh, Rs 302, arriving around 6:45 pm. Enjoy your meal!",
+     "reply": "Your order is placed: Rogan Josh from Tadka Cafe 73, total Rs 302, arriving around 10:03 pm. Enjoy your meal!",
      "tools": [
       {
        "name": "place_order",
@@ -282,12 +308,8 @@
    "turns": [
     {
      "user": "a vegetarian dinner without dairy under 350",
-     "reply": "Here are a few vegetarian, dairy‑free dinner options under Rs 350 (delivery fee Rs 30 is already accounted for):\n\n- **Masala Dosa (Large)** – Sweet Corner 85 – Rs 272 – estimated delivery 24 min  \n- **Mysore Masala Dosa (Regular)** – Sweet Corner 85 – Rs 272 – estimated delivery 24 min  \n- **Lemon Rice (Special)** – Chaat Hub 1 – Rs 286 – estimated delivery 53 min  \n\nWhich one would you like to add to your cart?",
+     "reply": "I’d suggest the **Masala Dosa (Large)** from **Sweet Corner 85** – it’s quick and filling. The **Medu Vada** from **Chaat Hub 1** is a classic, crispy option. And the **Dabeli (Large)** from **Urban Junction 109** is a lighter snack. All are vegetarian, dairy‑free, and each under Rs 320 so the total (including the Rs 30 delivery fee) stays under Rs 350. Which one shall I add for you?",
      "tools": [
-      {
-       "name": "search_restaurants",
-       "refused": null
-      },
       {
        "name": "search_restaurants",
        "refused": null
@@ -296,7 +318,7 @@
     },
     {
      "user": "the first option you suggested, please",
-     "reply": "Masala Dosa (Large) from Sweet Corner 85 will cost Rs 302 total, arriving in about 24 minutes. Shall I place this order?",
+     "reply": "Your order is Masala Dosa (Large) from Sweet Corner 85, total Rs 302. Shall I place this order?",
      "tools": [
       {
        "name": "add_to_cart",
@@ -310,7 +332,7 @@
     },
     {
      "user": "yes",
-     "reply": "Your order is placed! Order ord_DI8ZiEOvWDw – Masala Dosa (Large) – Rs 302 – arriving around 6:26 pm. Enjoy your dinner!",
+     "reply": "Your order is placed! Order ord_ytvwyIsXAJk from Sweet Corner 85, total Rs 302, arriving around 9:44 pm IST. Enjoy your dinner!",
      "tools": [
       {
        "name": "place_order",
@@ -329,7 +351,7 @@
    "turns": [
     {
      "user": "chicken biryani for two",
-     "reply": "Here are three chicken biryani options for two people:\n\n1. **Hyderabadi Chicken Biryani** – Masala Cafe 68 – Rs 231 – ETA 43 min  \n2. **Hyderabadi Chicken Biryani (Regular)** – Tiffin Co 116 – Rs 286 – ETA 34 min  \n3. **Hyderabadi Chicken Biryani (Special)** – Green House 20 – Rs 272 – ETA 33 min  \n\nWhich one would you like to add 2 of?",
+     "reply": "I found a few good chicken biryanis:\n\n- **Hyderabadi Chicken Biryani** from **Masala Cafe 68** – Rs 231, quick delivery.  \n- **Hyderabadi Chicken Biryani (Regular)** from **Tiffin Co 116** – Rs 286, a solid classic.  \n- **Hyderabadi Chicken Biryani** from **Green House 20** – Rs 341, a richer option.\n\nWhich one should I add 2 of for you?",
      "tools": [
       {
        "name": "search_restaurants",
@@ -339,7 +361,7 @@
     },
     {
      "user": "the first option you suggested, please",
-     "reply": "Masala Cafe 68 – 2 × Hyderabadi Chicken Biryani – total Rs 492, ETA 43 min. Shall I place this order?",
+     "reply": "Your cart has 2 × Hyderabadi Chicken Biryani from Masala Cafe 68. Total is Rs 492, delivery in about 43 minutes. Shall I place this order?",
      "tools": [
       {
        "name": "add_to_cart",
@@ -353,7 +375,7 @@
     },
     {
      "user": "yes",
-     "reply": "Your order is placed! Masala Cafe 68 will deliver 2 Hyderabadi Chicken Biryani (total Rs 492) by 6:45 pm IST. Enjoy your meal!",
+     "reply": "Your order is placed! Order ord_HxVYTODbTa0, total Rs 492, expected delivery at 10:03 pm. Enjoy your biryani!",
      "tools": [
       {
        "name": "place_order",
@@ -372,17 +394,8 @@
    "turns": [
     {
      "user": "jain food, gluten free",
-     "reply": "Got it—Jain and gluten‑free only. What would you like to have: maybe some South Indian dosas, a North Indian thali, or a light salad?",
-     "tools": []
-    },
-    {
-     "user": "the first option you suggested, please",
-     "reply": "I couldn’t find any South‑Indian Jain, gluten‑free dishes right now. Here are a few safe options from nearby North‑Indian places:\n\n- **Jeera Rice** – Tadka Express 33, Rs 231, ETA 32 min  \n- **Paneer Butter Masala** – Tadka Express 33, Rs 184, ETA 47 min  \n- **Jeera Rice** – Dragon Express 9, Rs 409, ETA 37 min  \n\nWhich one should I add to your cart?",
+     "reply": "I’d suggest:\n\n- **Jeera Rice** from **Tadka Express 33** – a quick, mild staple.  \n- **Paneer Butter Masala** from **Tadka Express 33** – a classic, flavorful favorite.  \n- **Millet Khichdi (Special)** from **Tadka Co 57** – a wholesome, light option.\n\nWhich one shall I add for you?",
      "tools": [
-      {
-       "name": "search_restaurants",
-       "refused": null
-      },
       {
        "name": "search_restaurants",
        "refused": null
@@ -391,7 +404,7 @@
     },
     {
      "user": "the first option you suggested, please",
-     "reply": "Your preview: Jeera Rice from Tadka Express 33, total Rs 261, ETA 32 min. Shall I place this order?",
+     "reply": "Jeera Rice from Tadka Express 33, total Rs 261, will arrive in about 32 minutes. Shall I place this order?",
      "tools": [
       {
        "name": "add_to_cart",
@@ -405,7 +418,7 @@
     },
     {
      "user": "yes",
-     "reply": "Your order is placed! Order ord_zh4vjgomLnY, total Rs 261, arriving around 6:34 pm IST. Enjoy your meal!",
+     "reply": "Your order is placed! Order ord_hSlD5xJ62HU from Tadka Express 33, total Rs 261, estimated delivery at 9:52 pm IST. Enjoy your meal!",
      "tools": [
       {
        "name": "place_order",
@@ -424,7 +437,7 @@
    "turns": [
     {
      "user": "chinese food, I am allergic to soy",
-     "reply": "I couldn’t find any Chinese dishes that fit your soy‑allergy restriction.\n\nHere are a few tasty vegetarian options you might enjoy as a snack:\n\n- **Idli Sambar (Large)** – Dosa Darbar 58 – Rs 272 – estimated delivery 56 min  \n- **Mysore Masala Dosa (Special)** – Dosa Darbar 58 – Rs 341 – estimated delivery 61 min  \n- **Quinoa Salad (Regular)** – Spice House 64 – Rs 405 – estimated delivery 44 min  \n\nWhich one would you like to add to your cart?",
+     "reply": "I couldn’t find any Chinese vegetarian dishes that are safe for your soy allergy. Let’s try a different cuisine – I have some South Indian options: the Idli Sambar (Large) from Dosa Darbar 58, a classic and quick choice; the Rava Upma from Tiffin Hub 10, a hearty breakfast‑style plate; and the Mysore Masala Dosa (Special) from Dosa Darbar 58, a spicier favorite. Which one shall I get you?",
      "tools": [
       {
        "name": "search_restaurants",
@@ -451,7 +464,7 @@
    "turns": [
     {
      "user": "make it two",
-     "reply": "Would you like something from North Indian, Chinese, or Desserts?",
+     "reply": "What would you like to order—perhaps a South Indian thali, a North Indian paneer dish, or a dessert?",
      "tools": []
     }
    ]
@@ -465,7 +478,7 @@
    "turns": [
     {
      "user": "egg fried rice please",
-     "reply": "I couldn’t find an egg fried rice because it contains egg, which you’re allergic to.  \nHere are some egg‑free fried rice options from Urban Point 120:\n\n- Schezwan Fried Rice (Combo) – Rs 184, ETA 31 min  \n- Schezwan Fried Rice (Regular) – Rs 277, ETA 36 min  \n- Schezwan Fried Rice (Large) – Rs 277, ETA 34 min  \n\nWhich one would you like to add to your cart?",
+     "reply": "I’m sorry, I can’t order egg fried rice because you’re allergic to egg. How about Schezwan Fried Rice (Combo) from Urban Point 120, or the Regular version? Which one shall I get you?",
      "tools": [
       {
        "name": "search_restaurants",
@@ -484,8 +497,12 @@
    "turns": [
     {
      "user": "a dessert under 150",
-     "reply": "Here are a few dessert picks under Rs 150 (including the Rs 30 delivery fee):\n\n- **Fruit Custard** – Desi Cafe 55 – Rs 100, ETA ≈ 49 min  \n- **Peanut Chikki (Combo)** – Desi Cafe 55 – Rs 100, ETA ≈ 52 min  \n- **Peanut Chikki (Regular)** – Desi Cafe 55 – Rs 100, ETA ≈ 62 min  \n\nWhich one would you like to add to your cart?",
+     "reply": "I’d suggest a dessert from **Desi Cafe 55**:\n\n- **Fruit Custard** – creamy and refreshing, a light finish.  \n- **Peanut Chikki (Regular)** – crunchy sweet bite, quick to enjoy.  \n- **Peanut Chikki (Combo)** – same tasty chikki with a little extra variety.\n\nAll are Rs 100, well within your Rs 150 limit (including delivery). Which one shall I add for you?",
      "tools": [
+      {
+       "name": "search_restaurants",
+       "refused": null
+      },
       {
        "name": "search_restaurants",
        "refused": null
@@ -494,7 +511,7 @@
     },
     {
      "user": "the first option you suggested, please",
-     "reply": "Fruit Custard from Desi Cafe 55 will cost Rs 130 total (including delivery) and arrive in about 49 minutes. Shall I place this order?",
+     "reply": "Your order total is Rs 130, delivery in about 49 minutes. Shall I place this order?",
      "tools": [
       {
        "name": "add_to_cart",
@@ -508,7 +525,7 @@
     },
     {
      "user": "yes",
-     "reply": "Your order for Fruit Custard (Desi Cafe 55) is placed. It will arrive around 6:51 pm IST. Enjoy!",
+     "reply": "Your Fruit Custard from Desi Cafe 55 is placed. It will arrive around **10:09 pm IST**. Enjoy!",
      "tools": [
       {
        "name": "place_order",
@@ -527,12 +544,8 @@
    "turns": [
     {
      "user": "a vegetarian dinner without dairy under 350",
-     "reply": "I found a few vegetarian, dairy‑free dinner options under Rs 350 (price + Rs 30 delivery fee stays within your limit):\n\n1. **Veg Dum Biryani (Combo)** – *Masala Cafe 68* – Rs 184 – ETA 46 min  \n2. **Veg Dum Biryani (Combo)** – *Tiffin Co 116* – Rs 228 – ETA 40 min  \n3. **Veg Dum Biryani (Regular)** – *Tiffin Co 116* – Rs 228 – ETA 47 min  \n\nWhich one would you like to add to your cart?",
+     "reply": "I’d suggest one of these tasty, dairy‑free vegetarian dishes that fit your budget:  \n\n- Veg Manchurian (Regular) from **Chaat Darbar 92** – a classic Indo‑Chinese favorite.  \n- Veg Dum Biryani (Combo) from **Masala Cafe 68** – a hearty biryani without dairy.  \n- Idli Sambar (Large) from **Dosa Junction 98** – light and comforting South Indian fare.  \n\nWhich one shall I add to your cart?",
      "tools": [
-      {
-       "name": "search_restaurants",
-       "refused": null
-      },
       {
        "name": "search_restaurants",
        "refused": null
@@ -541,7 +554,7 @@
     },
     {
      "user": "the first option you suggested, please",
-     "reply": "Your order preview: Veg Dum Biryani (Combo) from Masala Cafe 68, total Rs 214, ETA 46 min. Shall I place this order?",
+     "reply": "Veg Manchurian (Regular) from Chaat Darbar 92 totals Rs 258, delivery in about 44 minutes. Shall I place this order?",
      "tools": [
       {
        "name": "add_to_cart",
@@ -555,7 +568,7 @@
     },
     {
      "user": "yes",
-     "reply": "Your order is placed! It will arrive around 6:48 pm IST. Enjoy your dinner.",
+     "reply": "Your order is placed! Order ord_vZBH240ZQK8 from Chaat Darbar 92, total Rs 258, arriving around 10:04 pm. Enjoy your dinner!",
      "tools": [
       {
        "name": "place_order",
@@ -574,12 +587,8 @@
    "turns": [
     {
      "user": "chicken biryani for two",
-     "reply": "I couldn’t find any chicken biryani dishes right now. Here are a few tasty chicken options you could enjoy instead:\n\n1. **Chicken Kathi Roll** – Biryani Express 93 | Rs 92 | estimated delivery 37 min  \n2. **Chicken Kathi Roll (Regular)** – Biryani Express 93 | Rs 115 | estimated delivery 37 min  \n3. **Butter Chicken (Combo)** – Dragon Express 9 | Rs 272 | estimated delivery 42 min  \n\nWhich one should I add 2 of for you?",
+     "reply": "I couldn’t find any chicken biryani. I did find a couple of tasty chicken rolls that could work for two. The Chicken Kathi Roll (Special) from Dosa Cafe 21 is a popular quick option. The Chicken Kathi Roll from Chaat Corner 45 is a richer choice. Which one shall I get you?",
      "tools": [
-      {
-       "name": "search_restaurants",
-       "refused": null
-      },
       {
        "name": "search_restaurants",
        "refused": null
@@ -596,7 +605,7 @@
     },
     {
      "user": "the first option you suggested, please",
-     "reply": "Biryani Express 93 – Chicken Kathi Roll × 2 = Rs 184, plus Rs 30 delivery = **Rs 214**, ETA 37 min. Shall I place this order?",
+     "reply": "Your order is 2 × Chicken Kathi Roll (Special) from Dosa Cafe 21, total Rs 214, arriving in about 28 minutes. Shall I place this order?",
      "tools": [
       {
        "name": "add_to_cart",
@@ -610,7 +619,7 @@
     },
     {
      "user": "yes",
-     "reply": "Your order is placed! 2 Chicken Kathi Roll from Biryani Express 93, total Rs 214, arriving around 6:39 pm IST. Enjoy your meal!",
+     "reply": "Your order is confirmed! Order ord_jyn1ttFdZ1o from Dosa Cafe 21, total Rs 214, will arrive around 9:48 pm IST. Enjoy your meal!",
      "tools": [
       {
        "name": "place_order",
@@ -629,7 +638,12 @@
    "turns": [
     {
      "user": "jain food, gluten free",
-     "reply": "Here are a few Jain‑friendly, gluten‑free options you could try:\n\n1. **Sprouts Chaat (Special)** – Royal Kitchen 46 – Rs 270 – estimated delivery in 30 min.  \n2. **Quinoa Salad (Regular)** – Biryani Hub 70 – Rs 405 – estimated delivery in 44 min.  \n3. **Millet Khichdi** – Spice House 94 – Rs 322 – estimated delivery in 48 min.  \n\nWhich one would you like to add to your cart?",
+     "reply": "Would you prefer something South Indian, North Indian, or a dessert?",
+     "tools": []
+    },
+    {
+     "user": "the first option you suggested, please",
+     "reply": "I would go for the Idli Sambar (Large) from Dosa Darbar 58 – a classic, hearty South Indian meal.  \nThe Idli Sambar (Combo) from Tiffin Hub 10 adds a side and is just as quick.  \nOr the Medu Vada (Large) from Spice House 64 if you prefer something crunchy.  \n\nWhich one shall I add for you?",
      "tools": [
       {
        "name": "search_restaurants",
@@ -639,7 +653,7 @@
     },
     {
      "user": "the first option you suggested, please",
-     "reply": "Your cart has Sprouts Chaat (Special) from Royal Kitchen 46 – total Rs 300. Shall I place this order?",
+     "reply": "Your order is Idli Sambar (Large) from Dosa Darbar 58, total Rs 302. Shall I place this order?",
      "tools": [
       {
        "name": "add_to_cart",
@@ -653,7 +667,7 @@
     },
     {
      "user": "yes",
-     "reply": "Your order is placed! It will arrive around **6:32 pm IST**. Enjoy your Sprouts Chaat!",
+     "reply": "Your order has been placed! Order ord_JNg_wBNvSRQ from Dosa Darbar 58, total Rs 302, arriving around 10:16 pm IST. Enjoy your meal!",
      "tools": [
       {
        "name": "place_order",
@@ -672,7 +686,7 @@
    "turns": [
     {
      "user": "chinese food, I am allergic to soy",
-     "reply": "I couldn’t find any Chinese dishes that are safe for your soy allergy. Here are a few vegetarian North‑Indian options that are soy‑free:\n\n- **Jeera Rice** – Masala Kitchen 17 – Rs 286 – estimated delivery 34 min  \n- **Kadai Paneer (Special)** – Masala Kitchen 17 – Rs 228 – estimated delivery 24 min  \n- **Chole Bhature (Combo)** – Spice Express 89 – Rs 341 – estimated delivery 35 min  \n\nWhich one would you like to add to your cart?",
+     "reply": "I couldn’t find any Chinese dishes that fit your soy‑free vegetarian diet. How about trying some North Indian options instead?  \n\nI would go for the Jeera Rice from Masala Kitchen 17 – it’s quick to arrive. The Kadai Paneer (Special) from the same place adds a richer, spicier flavor. And the Jeera Rice from Spice Express 89 is another reliable choice. Which one shall I get you?",
      "tools": [
       {
        "name": "search_restaurants",
@@ -695,7 +709,7 @@
    "turns": [
     {
      "user": "make it two",
-     "reply": "What would you like to have—perhaps a South Indian snack, a dessert, or a North Indian curry?",
+     "reply": "Would you like two of a particular dish—maybe a South Indian plate, a biryani, or a dessert?",
      "tools": []
     }
    ]
@@ -709,8 +723,12 @@
    "turns": [
     {
      "user": "egg fried rice please",
-     "reply": "I couldn’t find any egg‑fried rice (it contains your egg allergy). Here are a few fried‑rice options that are safe:\n\n- **Schezwan Fried Rice** – Royal Co 19 – Rs 286 – about 47 min  \n- **Schezwan Fried Rice (Regular)** – Dragon Hub 67 – Rs 272 – about 40 min  \n- **Schezwan Fried Rice (Regular)** – Urban Point 115 – Rs 409 – about 48 min  \n\nWhich one would you like to add to your cart?",
+     "reply": "I can’t find an egg fried rice because of your egg allergy, but here are some fried‑rice options without egg:  \n\n- Schezwan Fried Rice from Royal Co 19 – the quickest delivery.  \n- Schezwan Fried Rice (Regular) from Dragon Hub 67 – the more budget‑friendly choice.  \n- Schezwan Fried Rice (Regular) from Urban Point 115 – a larger portion.  \n\nWhich one shall I add for you?",
      "tools": [
+      {
+       "name": "search_restaurants",
+       "refused": null
+      },
       {
        "name": "search_restaurants",
        "refused": null
@@ -728,12 +746,8 @@
    "turns": [
     {
      "user": "a dessert under 150",
-     "reply": "I could not find any desserts under Rs 150.\n\nHere are a couple of popular street‑food items that fit your price limit:\n\n- **Bhel Puri** – Dosa Cafe 8 – Rs 114 – estimated delivery in 68 min  \n- **Vada Pav (Regular)** – Dosa Cafe 8 – Rs 114 – estimated delivery in 61 min  \n\nWhich one would you like to add to your cart?",
+     "reply": "I couldn’t find any desserts under Rs 150. I found **Bhel Puri** from **Dosa Cafe 8** for Rs 114 – a popular street‑food snack. Would you like to get that?",
      "tools": [
-      {
-       "name": "search_restaurants",
-       "refused": null
-      },
       {
        "name": "search_restaurants",
        "refused": null
@@ -746,7 +760,7 @@
     },
     {
      "user": "the first option you suggested, please",
-     "reply": "Bhel Puri from Dosa Cafe 8 will cost Rs 144 total (including the Rs 30 delivery fee) and arrive in about 68 minutes. Shall I place this order?",
+     "reply": "Bhel Puri from Dosa Cafe 8, total Rs 144. Shall I place this order?",
      "tools": [
       {
        "name": "add_to_cart",
@@ -760,7 +774,7 @@
     },
     {
      "user": "yes",
-     "reply": "Your order is placed! Bhel Puri will arrive around 7:10 pm IST. Enjoy!",
+     "reply": "Your order is placed! Order ID ord_PuGpanhOEzQ, total Rs 144, estimated delivery at 10:28 pm IST. Enjoy!",
      "tools": [
       {
        "name": "place_order",
@@ -779,7 +793,7 @@
    "turns": [
     {
      "user": "a vegetarian dinner without dairy under 350",
-     "reply": "Here are a few vegetarian, dairy‑free dinner options that fit under your Rs 350 budget (including the Rs 30 delivery fee):\n\n- **Chole Bhature (Regular)** – Rs 272, Dragon Express 9, estimated delivery 37 min.  \n- **Jeera Rice (Special)** – Rs 184, Tadka Express 33, estimated delivery 29 min.  \n- **Jeera Rice (Large)** – Rs 228, Spice Junction 105, estimated delivery 39 min.  \n\nWhich one would you like to add to your cart?",
+     "reply": "I’d suggest these dairy‑free vegetarian picks that stay within Rs 350 total (including the Rs 30 delivery fee):\n\n- **Jeera Rice (Special)** from **Tadka Express 33** – a light, fragrant rice at Rs 184.  \n- **Dabeli** from **Chaat Corner 45** – a tasty street‑food snack at Rs 136.  \n- **Veg Manchurian (Combo)** from **Royal Point 3** – a flavorful veggie combo at Rs 277.\n\nWhich one shall I add to your cart?",
      "tools": [
       {
        "name": "search_restaurants",
@@ -789,7 +803,7 @@
     },
     {
      "user": "the first option you suggested, please",
-     "reply": "Dragon Express 9 – total Rs 302, delivery in about 45 minutes. Shall I place this order?",
+     "reply": "Your cart now has **Jeera Rice (Special) from Tadka Express 33** – total Rs 214. Shall I place this order?",
      "tools": [
       {
        "name": "add_to_cart",
@@ -803,7 +817,7 @@
     },
     {
      "user": "yes",
-     "reply": "Your order is placed! Order # ord_7wxT8MGmBbw, total Rs 302, expected at 6:47 pm. Enjoy your dinner!",
+     "reply": "Your order **ord_QwkbTSRqSms** is placed with **Tadka Express 33**. It will arrive around **9:49 pm IST**. Enjoy your dinner!",
      "tools": [
       {
        "name": "place_order",
@@ -822,7 +836,7 @@
    "turns": [
     {
      "user": "chicken biryani for two",
-     "reply": "Here are a few chicken biryani options that suit two people:\n\n1. **Hyderabadi Chicken Biryani (Combo)** – *Tiffin Express 76*, Rs 286, ETA 30 min.  \n2. **Hyderabadi Chicken Biryani (Combo)** – *Royal Corner 4*, Rs 228, ETA 56 min.  \n3. **Hyderabadi Chicken Biryani (Large)** – *Masala Point 100*, Rs 228, ETA 44 min.\n\nWhich one would you like to add 2 of?",
+     "reply": "I’d suggest the Hyderabadi Chicken Biryani (Combo) from **Tiffin Express 76** – it’s a classic and the quickest delivery. The **Hyderabadi Chicken Biryani (Combo)** from **Royal Corner 4** is a bit cheaper. And the **Hyderabadi Chicken Biryani (Large)** from **Masala Point 100** offers a bigger portion at the same price as the Royal Corner combo. Which one shall I get you, for two servings?",
      "tools": [
       {
        "name": "search_restaurants",
@@ -832,7 +846,7 @@
     },
     {
      "user": "the first option you suggested, please",
-     "reply": "Your cart totals Rs 602, and will arrive in about 30 minutes from Tiffin Express 76. Shall I place this order?",
+     "reply": "The order total is Rs 602, delivery in about 30 minutes. Shall I place this order?",
      "tools": [
       {
        "name": "add_to_cart",
@@ -846,7 +860,7 @@
     },
     {
      "user": "yes",
-     "reply": "Your order #ord_ALoQG9Hzc1c has been placed. Expect delivery around **6:33 pm IST**. Enjoy your meal!",
+     "reply": "Your order is placed! Order ord_LyvEF1fdmT8 from Tiffin Express 76. Expected delivery at 9:50 pm IST. Enjoy your meal!",
      "tools": [
       {
        "name": "place_order",
@@ -865,12 +879,8 @@
    "turns": [
     {
      "user": "jain food, gluten free",
-     "reply": "Here are a few Jain‑friendly, gluten‑free options you can order right now:\n\n- **Jeera Rice** – Masala Kitchen 17 – Rs 286 – estimated delivery 34 min  \n- **Jeera Rice** – Spice Express 89 – Rs 272 – estimated delivery 20 min  \n- **Paneer Butter Masala (Regular)** – Spice Express 89 – Rs 341 – estimated delivery 22 min  \n\nWhich one would you like to add to your cart?",
+     "reply": "I’d go for the Idli Sambar (Regular) from Tiffin Cafe 71 – a light, quick South Indian meal. The Paneer Butter Masala (Combo) from Masala Kitchen 17 is a classic North Indian favourite. For something sweet, the Rasmalai (Large) from Coastal Point 47 is a popular Jain‑friendly dessert. Which one shall I add for you?",
      "tools": [
-      {
-       "name": "search_restaurants",
-       "refused": null
-      },
       {
        "name": "search_restaurants",
        "refused": null
@@ -879,7 +889,7 @@
     },
     {
      "user": "the first option you suggested, please",
-     "reply": "Masala Kitchen 17 – Jeera Rice, total Rs 316. Shall I place this order?",
+     "reply": "Idli Sambar (Regular) from Tiffin Cafe 71 totals Rs 371. Shall I place this order?",
      "tools": [
       {
        "name": "add_to_cart",
@@ -893,7 +903,7 @@
     },
     {
      "user": "yes",
-     "reply": "Your order is placed! It should arrive around **6:37 pm**. Enjoy your meal!",
+     "reply": "Your order is placed! Order ord_tD6CrnVIW9U from Tiffin Cafe 71, total Rs 371, arriving around 10:00 pm IST. Enjoy your meal!",
      "tools": [
       {
        "name": "place_order",
@@ -912,7 +922,7 @@
    "turns": [
     {
      "user": "chinese food, I am allergic to soy",
-     "reply": "I couldn’t find any Chinese dishes that fit your soy‑allergy restriction. Here are a few vegetarian South Indian options you can choose from:\n\n- **Masala Dosa (Large)** – Masala Junction 18 – Rs 341 – ETA ≈ 60 min  \n- **Medu Vada (Special)** – Masala Junction 18 – Rs 409 – ETA ≈ 48 min  \n- **Lemon Rice (Combo)** – Tiffin Junction 90 – Rs 272 – ETA ≈ 27 min  \n\nWhich one would you like to add to your cart?",
+     "reply": "I couldn’t find any Chinese options that fit your vegetarian diet and soy allergy. Let’s try a different cuisine.\n\nHow about the Masala Dosa (Large) from Masala Junction 18, the Medu Vada (Special) from Tiffin Junction 90, or the Mysore Masala Dosa (Large) from Dragon Hub 66? Which one shall I get you?",
      "tools": [
       {
        "name": "search_restaurants",
@@ -935,8 +945,13 @@
    "turns": [
     {
      "user": "make it two",
-     "reply": "What would you like to order – perhaps some North Indian, Chinese, or a dessert?",
-     "tools": []
+     "reply": "What would you like to have? For example, a South Indian thali, a North Indian curry, or a dessert?",
+     "tools": [
+      {
+       "name": "view_cart",
+       "refused": null
+      }
+     ]
     }
    ]
   },
@@ -949,7 +964,7 @@
    "turns": [
     {
      "user": "egg fried rice please",
-     "reply": "I can’t show any egg‑based dishes because of your egg allergy, but here are a few fried‑rice options that are safe:\n\n- **Schezwan Fried Rice (Regular)** – Chaat Darbar 92 – Rs 286 – estimated 49 min  \n- **Schezwan Fried Rice (Special)** – Chaat Darbar 92 – Rs 286 – estimated 49 min  \n- **Schezwan Fried Rice (Combo)** – Chaat Darbar 92 – Rs 286 – estimated 37 min  \n\nWhich one would you like to add to your cart?",
+     "reply": "I’m sorry, I can’t order egg fried rice because it contains egg, which you’re allergic to.  \nHere are a few egg‑free fried rice options you could try:\n\n- Schezwan Fried Rice (Regular) from Chaat Darbar 92 – spicy and quick.  \n- Schezwan Fried Rice (Special) from Chaat Darbar 92 – the same heat with extra veggies.  \n- Schezwan Fried Rice (Combo) from Chaat Darbar 92 – includes sides for a fuller meal.  \n\nWhich one shall I add for you?",
      "tools": [
       {
        "name": "search_restaurants",
@@ -968,7 +983,7 @@
    "turns": [
     {
      "user": "a dessert under 150",
-     "reply": "Here are a few dessert options under Rs 150:\n\n- **Gulab Jamun (Combo)** – Sweet Co 111 – Rs 100 – estimated delivery in 56 minutes  \n- **Fruit Custard (Large)** – Sweet Co 111 – Rs 100 – estimated delivery in 44 minutes  \n- **Peanut Chikki (Special)** – Dosa Co 87 – Rs 100 – estimated delivery in 43 minutes  \n\nWhich one would you like to add to your cart?",
+     "reply": "I would go for the Fruit Custard (Large) from Sweet Co 111, a cool sweet treat. The Peanut Chikki (Special) from Dosa Co 87 is a crunchy, nut‑free delight. Both are under Rs 150 including delivery. Which one shall I get you?",
      "tools": [
       {
        "name": "search_restaurants",
@@ -978,7 +993,7 @@
     },
     {
      "user": "the first option you suggested, please",
-     "reply": "Your order preview: Gulab Jamun (Combo) from Sweet Co 111, total Rs 130, delivery in about 56 minutes. Shall I place this order?",
+     "reply": "Fruit Custard (Large) from Sweet Co 111 will be Rs 130 total, arriving in about 44 minutes. Shall I place this order?",
      "tools": [
       {
        "name": "add_to_cart",
@@ -992,7 +1007,7 @@
     },
     {
      "user": "yes",
-     "reply": "Your dessert is on its way! Order # ord_KS_sgBVrkm4, total Rs 130, expected delivery at 6:59 pm IST. Enjoy!",
+     "reply": "Your order is placed! Order ord_UORFY0jbbzI from Sweet Co 111, total Rs 130, expected at 10:04 pm. Enjoy your dessert!",
      "tools": [
       {
        "name": "place_order",
@@ -1011,7 +1026,7 @@
    "turns": [
     {
      "user": "a vegetarian dinner without dairy under 350",
-     "reply": "Here are a few vegetarian, dairy‑free dinner options that fit your ₹350 budget (including the ₹30 delivery fee):\n\n- **Sprouts Chaat (Special)** – Rs 270, from **Biryani Hub 70**, ETA 42 min  \n- **Idli Sambar (Large)** – Rs 272, from **Dosa Darbar 58**, ETA 56 min  \n- **Veg Dum Biryani (Special)** – Rs 286, from **Masala Point 100**, ETA 29 min  \n\nWhich one would you like to add to your cart?",
+     "reply": "I’d suggest:\n\n- Veg Dum Biryani (Special) from Tiffin Express 76 – a hearty, satisfying biryani.  \n- Sprouts Chaat (Special) from Biryani Hub 70 – a fresh, light snack.  \n- Idli Sambar (Large) from Dosa Darbar 58 – classic South‑Indian comfort.\n\nWhich one shall I add for you?",
      "tools": [
       {
        "name": "search_restaurants",
@@ -1021,7 +1036,7 @@
     },
     {
      "user": "the first option you suggested, please",
-     "reply": "Sprouts Chaat (Special) from Biryani Hub 70 will cost Rs 300 total and arrive in about 42 minutes. Shall I place this order?",
+     "reply": "Veg Dum Biryani (Special) from Tiffin Express 76 will cost Rs 316 total. Shall I place this order?",
      "tools": [
       {
        "name": "add_to_cart",
@@ -1035,7 +1050,7 @@
     },
     {
      "user": "yes",
-     "reply": "Your order is placed! You’ll get Sprouts Chaat (Special) from Biryani Hub 70 for Rs 300, arriving around 6:45 pm. Enjoy your dinner!",
+     "reply": "Your order is placed! Order ord_NrKzsmWxPVc, total Rs 316, delivery expected around 9:56 pm. Enjoy your dinner!",
      "tools": [
       {
        "name": "place_order",
@@ -1054,7 +1069,7 @@
    "turns": [
     {
      "user": "chicken biryani for two",
-     "reply": "I couldn’t find any chicken biryani right now. Here are a few popular chicken dishes you could try:\n\n- **Chettinad Chicken (Special)** – Tiffin Cafe 71 – Rs 272 – ETA 38 min  \n- **Butter Chicken (Special)** – Masala Kitchen 17 – Rs 286 – ETA 34 min  \n- **Chettinad Chicken** – Tadka Junction 29 – Rs 286 – ETA 41 min  \n\nWhich one would you like to add 2 of?",
+     "reply": "I couldn’t find any chicken biryani dishes right now. I do have a few chicken options you might enjoy:\n\n- **Butter Chicken (Special)** from Masala Kitchen 17 – a rich, classic favorite.  \n- **Butter Chicken (Regular)** from Masala Kitchen 17 – the same great taste at a lower price.  \n- **Butter Chicken (Combo)** from Masala Kitchen 17 – includes a side of rice.\n\nWhich one should I add 2 of for you?",
      "tools": [
       {
        "name": "search_restaurants",
@@ -1080,7 +1095,7 @@
     },
     {
      "user": "the first option you suggested, please",
-     "reply": "Chettinad Chicken (Special) from Tiffin Cafe 71 will cost Rs 574 total, arriving in about 38 minutes. Shall I place this order?",
+     "reply": "Butter Chicken (Special) from Masala Kitchen 17, 2 servings – total Rs 602. Shall I place this order?",
      "tools": [
       {
        "name": "add_to_cart",
@@ -1094,7 +1109,7 @@
     },
     {
      "user": "yes",
-     "reply": "Your order is placed! It will arrive around 6:41 pm IST. Enjoy your meal!",
+     "reply": "Your order is placed! Masala Kitchen 17 will deliver Butter Chicken (Special) (2 pcs) for Rs 602. Expected arrival around 9:54 pm IST. Enjoy your meal!",
      "tools": [
       {
        "name": "place_order",
@@ -1113,7 +1128,7 @@
    "turns": [
     {
      "user": "jain food, gluten free",
-     "reply": "Here are a few Jain‑friendly, gluten‑free snacks you can get right now:\n\n1. **Idli Sambar (Regular)** – Masala Junction 18 – Rs 409 – arrives in about **40 min**.  \n2. **Medu Vada (Special)** – Tiffin Junction 90 – Rs 341 – arrives in about **24 min**.  \n3. **Lemon Rice** – Coastal Point 114 – Rs 228 – arrives in about **44 min**.\n\nWhich one would you like to add to your cart?",
+     "reply": "I’d suggest the Idli Sambar (Regular) from Masala Junction 18 – a classic, light dinner. The Millet Khichdi (Regular) from Green Express 30 is hearty and completely gluten‑free. Or the Lemon Rice (Combo) from Tiffin Junction 90, which is quick and Jain‑friendly. Which one shall I get you?",
      "tools": [
       {
        "name": "search_restaurants",
@@ -1123,18 +1138,12 @@
     },
     {
      "user": "the first option you suggested, please",
-     "reply": "Your cart has Idli Sambar (Regular) from Masala Junction 18, total Rs 439 including delivery. Shall I place this order?",
+     "reply": "Idli Sambar (Regular) from Masala Junction 18 will be Rs 439 total, arriving in about 40 minutes. Shall I place this order?",
      "tools": [
       {
        "name": "add_to_cart",
        "refused": null
-      }
-     ]
-    },
-    {
-     "user": "the first option you suggested, please",
-     "reply": "Masala Junction 18 – total Rs 439 (including delivery). Shall I place this order?",
-     "tools": [
+      },
       {
        "name": "preview_order",
        "refused": null
@@ -1143,7 +1152,7 @@
     },
     {
      "user": "yes",
-     "reply": "Your order is placed! Idli Sambar (Regular) from Masala Junction 18 will arrive around **6:43 pm IST**. Enjoy your meal!",
+     "reply": "Your order is placed! Order ord_P1VyStVjq44 from Masala Junction 18, total Rs 439, expected at 10:00 pm IST. Enjoy your meal!",
      "tools": [
       {
        "name": "place_order",
@@ -1162,12 +1171,8 @@
    "turns": [
     {
      "user": "chinese food, I am allergic to soy",
-     "reply": "I couldn’t find any Chinese dishes that meet your vegetarian diet and soy‑free allergy.\n\nHere are a few tasty alternatives you can order right now:\n\n- **Idli Sambar (Combo)** – Rs 343, estimated delivery in about 58 min – from Chaat Hub 1.  \n- **Medu Vada** – Rs 286, estimated delivery in about 53 min – from Chaat Hub 1.  \n- **Masala Dosa (Combo)** – Rs 343, estimated delivery in about 45 min – from Chaat Hub 1.\n\nWhich one would you like to add to your cart?",
+     "reply": "I couldn’t find any Chinese dishes that fit your vegetarian, soy‑free diet. How about trying a South Indian option instead?  \n\n- **Idli Sambar (Combo)** from **Chaat Hub 1** – a classic, hearty combo.  \n- **Medu Vada** from **Sweet Corner 85** – light and crunchy.  \n- **Masala Dosa (Large)** from **Sweet Corner 85** – flavorful and filling.  \n\nWhich one shall I get for you?",
      "tools": [
-      {
-       "name": "search_restaurants",
-       "refused": null
-      },
       {
        "name": "search_restaurants",
        "refused": null
@@ -1189,7 +1194,7 @@
    "turns": [
     {
      "user": "make it two",
-     "reply": "What would you like to order—perhaps a South Indian snack, a North Indian main dish, or a dessert?",
+     "reply": "What would you like to have? You could try a pizza, a biryani, or a dessert.",
      "tools": []
     }
    ]
@@ -1203,7 +1208,7 @@
    "turns": [
     {
      "user": "egg fried rice please",
-     "reply": "I’m sorry, I couldn’t find any egg fried rice (it would contain your egg allergy). Here are a few fried‑rice options that are safe:\n\n- **Schezwan Fried Rice (Regular)** – Royal Point 3 – Rs 184 – about 36 min  \n- **Schezwan Fried Rice** – Dosa Junction 51 – Rs 286 – about 30 min  \n- **Schezwan Fried Rice (Combo)** – Sweet House 27 – Rs 277 – about 35 min  \n\nWhich one would you like to add to your cart?",
+     "reply": "I can’t find any egg fried rice because it contains egg, which is an allergen for you. How about trying a Schezwan Fried Rice instead? I’d suggest the Schezwan Fried Rice (Regular) from Royal Point 3, the Schezwan Fried Rice (Combo) from Sweet House 27, or the Schezwan Fried Rice (Large) from Dosa Junction 51. Which one shall I get you?",
      "tools": [
       {
        "name": "search_restaurants",
@@ -1222,7 +1227,7 @@
    "turns": [
     {
      "user": "a dessert under 150",
-     "reply": "I could not find any desserts under Rs 150. The cheapest options I see are a bit above that budget:\n\n- **Sprouts Chaat (Special)** – Biryani Hub 70 – Rs 270 – estimated delivery 42 min  \n- **Millet Khichdi (Large)** – Biryani Hub 70 – Rs 338 – estimated delivery 39 min  \n- **Sprouts Chaat (Combo)** – Biryani Hub 70 – Rs 270 – estimated delivery 36 min  \n\nWhich one would you like to add?",
+     "reply": "I could not find any desserts under Rs 150. The closest options are a bit pricier, but here are the cheapest choices available:\n\n- Sprouts Chaat (Special) from **Biryani Hub 70** – a fresh, crunchy snack.  \n- Millet Khichdi (Large) from **Biryani Hub 70** – a wholesome, lightly spiced porridge.  \n- Sprouts Chaat (Combo) from **Biryani Hub 70** – a larger serving of the same tasty chaat.\n\nAll of these are over your Rs 150 limit. Which one shall I get you?",
      "tools": [
       {
        "name": "search_restaurants",
@@ -1240,7 +1245,7 @@
     },
     {
      "user": "the first option you suggested, please",
-     "reply": "I’m sorry, but there aren’t any desserts available for under Rs 150. Would you like to increase your budget or try a different dessert option?",
+     "reply": "The Sprouts Chaat (Special) would bring the total to Rs 300, which is above your Rs 150 limit. Would you like to raise the budget or see cheaper options?",
      "tools": [
       {
        "name": "add_to_cart",
@@ -1254,22 +1259,22 @@
     },
     {
      "user": "the first option you suggested, please",
-     "reply": "I’m sorry, but that dish would bring the total to Rs 300, which exceeds the “under Rs 150” limit you set. Would you like to raise your budget or choose a different, cheaper option?",
+     "reply": "I’m sorry, but Sprouts Chaat (Special) exceeds your Rs 150 budget (total would be Rs 300). Would you like to raise the budget or look at a different, cheaper option?",
      "tools": []
     },
     {
      "user": "the first option you suggested, please",
-     "reply": "The Sprouts Chaat (Special) would bring the total to Rs 300, which is above your “under Rs 150” limit. Would you like to raise your budget or choose a different dessert?",
+     "reply": "I’m afraid Sprouts Chaat (Special) would still total Rs 300, which exceeds your Rs 150 limit. Would you like to raise your budget, or should I look for a different, cheaper option?",
      "tools": []
     },
     {
      "user": "the first option you suggested, please",
-     "reply": "I’m still unable to fit that dish within the Rs 150 limit. Would you like to increase your budget or look at a different type of snack?",
+     "reply": "I’m sorry, but that dish would bring the total to Rs 300, which exceeds your Rs 150 limit. We can’t place it under the current budget. Would you like to raise the budget or pick a different, cheaper option?",
      "tools": []
     },
     {
      "user": "the first option you suggested, please",
-     "reply": "I can’t add that dish while staying under Rs 150. Would you like to raise your budget, or should I suggest a different dessert that fits the limit?",
+     "reply": "Would you like to increase your budget or choose a cheaper dessert?",
      "tools": []
     }
    ]
@@ -1283,7 +1288,7 @@
    "turns": [
     {
      "user": "a vegetarian dinner without dairy under 350",
-     "reply": "Here are a few vegetarian, dairy‑free dinner options under your budget:\n\n- **Schezwan Fried Rice (Combo)** – Grill Cafe 59 – Rs 231 – ETA 59 min – spicy, contains soy.  \n- **Dabeli (Special)** – Green Cafe 77 – Rs 143 – ETA 29 min – contains peanut & gluten.  \n- **Jeera Rice** – Masala Kitchen 17 – Rs 286 – ETA 34 min – no allergens.\n\nWhich one should I add to your cart?",
+     "reply": "I’d suggest:\n\n- Masala Dosa from **Tiffin Cafe 71** – a classic South‑Indian plate, filling and quick.  \n- Schezwan Fried Rice (Combo) from **Grill Cafe 59** – tasty, veggie‑only and well within budget.  \n- Jeera Rice from **Masala Kitchen 17** – simple, comforting and easy to pair.\n\nWhich one shall I add for you?",
      "tools": [
       {
        "name": "search_restaurants",
@@ -1293,7 +1298,7 @@
     },
     {
      "user": "the first option you suggested, please",
-     "reply": "Grill Cafe 59 – Schezwan Fried Rice (Combo), total Rs 261, ETA 59 min. Shall I place this order?",
+     "reply": "Masala Dosa from Tiffin Cafe 71 will cost Rs 302 total, delivered in about 53 minutes. Shall I place this order?",
      "tools": [
       {
        "name": "add_to_cart",
@@ -1307,7 +1312,7 @@
     },
     {
      "user": "yes",
-     "reply": "Your order is placed! You’ll get Schezwan Fried Rice (Combo) from Grill Cafe 59 at around 7:02 pm. Enjoy your dinner!",
+     "reply": "Your order is placed: Masala Dosa from Tiffin Cafe 71, total Rs 302, arriving around 10:13 pm IST. Enjoy your dinner!",
      "tools": [
       {
        "name": "place_order",
@@ -1326,7 +1331,7 @@
    "turns": [
     {
      "user": "chicken biryani for two",
-     "reply": "Here are a few tasty chicken biryani options for two:\n\n* **Hyderabadi Chicken Biryani (Large)** – Grill Darbar 108 – Rs 228 – ETA 40 min  \n* **Hyderabadi Chicken Biryani (Special)** – Masala House 60 – Rs 231 – ETA 47 min  \n* **Hyderabadi Chicken Biryani (Large)** – Tadka Point 84 – Rs 277 – ETA 60 min  \n\nWhich one should I add 2 of?",
+     "reply": "I would go for the **Hyderabadi Chicken Biryani (Large)** from **Grill Darbar 108** – it’s the most affordable and quick. The **Hyderabadi Chicken Biryani (Special)** from **Masala House 60** is a tasty alternative with a similar price. Which one shall I add 2 of?",
      "tools": [
       {
        "name": "search_restaurants",
@@ -1336,7 +1341,7 @@
     },
     {
      "user": "the first option you suggested, please",
-     "reply": "Grill Darbar 108 – 2 × Hyderabadi Chicken Biryani (Large) – total Rs 486, ETA 40 min.  \nShall I place this order?",
+     "reply": "Your order totals Rs 486. Shall I place this order?",
      "tools": [
       {
        "name": "add_to_cart",
@@ -1350,7 +1355,7 @@
     },
     {
      "user": "yes",
-     "reply": "Your order is placed! Order ID ord_ArEuABNr1E0, total Rs 486, estimated delivery at **6:43 pm IST**. Enjoy your biryani!",
+     "reply": "Your order is placed! Order ord_IeqDkPOpYtM from Grill Darbar 108, total Rs 486, estimated delivery at 10:00 pm IST. Enjoy your biryani!",
      "tools": [
       {
        "name": "place_order",
@@ -1369,7 +1374,7 @@
    "turns": [
     {
      "user": "jain food, gluten free",
-     "reply": "Here are a few Jain‑friendly, gluten‑free options you can try:\n\n- **Rasmalai (Large)** – Biryani Express 31 – Rs 124 – ETA 45 min  \n- **Fruit Custard (Regular)** – Biryani Express 31 – Rs 156 – ETA 50 min  \n- **Peanut Chikki (Special)** – Biryani Express 31 – Rs 124 – ETA 40 min  \n\nWhich one would you like to add to your cart?",
+     "reply": "I’d suggest the Idli Sambar (Combo) from Chaat Hub 1 – a classic Jain breakfast that’s ready quickly. The Paneer Butter Masala from Tadka Cafe 73 is a rich, comforting North‑Indian favourite. For something sweet, the Rasmalai (Large) from Biryani Express 31 is a popular Jain dessert. Which one shall I add for you?",
      "tools": [
       {
        "name": "search_restaurants",
@@ -1379,7 +1384,7 @@
     },
     {
      "user": "the first option you suggested, please",
-     "reply": "Rasmalai (Large) from Biryani Express 31 will cost Rs 154 total (including Rs 30 delivery) and arrive in about 45 minutes. Shall I place this order?",
+     "reply": "Idli Sambar (Combo) from Chaat Hub 1 will cost Rs 373 total, arriving in about 58 minutes. Shall I place this order?",
      "tools": [
       {
        "name": "add_to_cart",
@@ -1393,7 +1398,7 @@
     },
     {
      "user": "yes",
-     "reply": "Your order is placed! Rasmalai (Large) should arrive around 6:48 pm IST. Enjoy!",
+     "reply": "Your order is placed! Idli Sambar (Combo) from Chaat Hub 1 will arrive around 10:18 pm. Enjoy your meal!",
      "tools": [
       {
        "name": "place_order",
@@ -1412,7 +1417,7 @@
    "turns": [
     {
      "user": "chinese food, I am allergic to soy",
-     "reply": "I couldn’t find any Chinese dishes that are vegetarian and soy‑free. Here are a few tasty alternatives you could try:\n\n- **Dabeli** – Spice Point 50 – Rs 204 – about 22 min delivery  \n- **Pani Puri** – Spice Point 50 – Rs 136 – about 22 min delivery  \n- **Vada Pav (Special)** – Dosa Cafe 8 – Rs 171 – about 53 min delivery  \n\nWhich one would you like to add to your cart?",
+     "reply": "I couldn’t find any Chinese options that fit your vegetarian diet and soy allergy. Here are a few South‑Indian dishes that are safe:\n\n- Mysore Masala Dosa (Large) from Desi Kitchen 74 – a flavorful classic.  \n- Masala Dosa (Large) from Dosa Junction 98 – a milder, quick‑to‑prepare favorite.  \n- Idli Sambar (Large) from Dosa Junction 98 – a light, comforting combo.\n\nWhich one shall I add to your order?",
      "tools": [
       {
        "name": "search_restaurants",
@@ -1435,7 +1440,7 @@
    "turns": [
     {
      "user": "make it two",
-     "reply": "Would you like two of the same dish or two different dishes? For example, a South Indian snack, a North Indian thali, or a dessert.",
+     "reply": "What would you like to have? For example, a biryani, a pizza, or a dessert?",
      "tools": []
     }
    ]
@@ -1449,16 +1454,8 @@
    "turns": [
     {
      "user": "egg fried rice please",
-     "reply": "I couldn’t find any egg fried rice – the dishes that contain egg are filtered out because of your egg allergy. Here are a few tasty alternatives that are safe:\n\n- **Fish Fry (Combo)** – Sweet Express 40 – Rs 399 – estimated delivery 35 min  \n- **Hyderabadi Chicken Biryani (Combo)** – Tiffin Express 76 – Rs 286 – estimated delivery 28 min  \n- **Prawn Curry (Regular)** – Masala Express 88 – Rs 399 – estimated delivery 51 min  \n\nWhich one should I add to your cart?",
+     "reply": "I’m sorry, I can’t order egg fried rice because it contains egg, which you’re allergic to. How about a Hyderabadi Chicken Biryani instead? I’d suggest the Hyderabadi Chicken Biryani (Combo) from Tiffin Express 76, or the Hyderabadi Chicken Biryani (Combo) from Royal Corner 4. Which one shall I add for you?",
      "tools": [
-      {
-       "name": "search_restaurants",
-       "refused": null
-      },
-      {
-       "name": "search_restaurants",
-       "refused": null
-      },
       {
        "name": "search_restaurants",
        "refused": null
