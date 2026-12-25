@@ -463,7 +463,11 @@ export function GenieChat({ user }: { user: PublicUser }) {
             maxLength={1000}
             aria-label="Message Genie"
           />
-          <MicButton disabled={busy} onText={setInput} />
+          <MicButton
+            disabled={busy}
+            onText={setInput}
+            onProblem={(message) => setError(message ? { message, retry: "" } : null)}
+          />
           <button className="send" disabled={busy || !input.trim()} aria-label="Send">
             <SendIcon />
           </button>
