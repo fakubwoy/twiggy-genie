@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { InkFilter } from "@/components/food-art";
 import { LampIcon } from "@/components/icons";
 import { UserNav } from "@/components/user-nav";
+import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 // Both faces come from Indian type designers. Anek Latin (Ek Type) is the UI
@@ -22,10 +23,7 @@ const display = Rozha_One({
 });
 
 export const metadata: Metadata = {
-  // Railway sets RAILWAY_PUBLIC_DOMAIN; social cards need absolute URLs.
-  metadataBase: new URL(
-    process.env.RAILWAY_PUBLIC_DOMAIN ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}` : "http://localhost:3000",
-  ),
+  metadataBase: new URL(SITE_URL), // social cards need absolute URLs
   title: { default: "Twiggy Genie: order food by chatting", template: "%s | Twiggy Genie" },
   description:
     "Tell Genie what you feel like eating. It searches restaurants, builds your cart and orders only after you say yes. Your diet and allergies are enforced by the app.",

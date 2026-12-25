@@ -1,0 +1,24 @@
+.rows {
+  display: grid;
+  gap: 0.875rem;
+  margin: 1rem 0;
+}
+.rows dt {
+  font-size: 0.875rem;
+  font-weight: 500;
+  margin-bottom: 0.25rem;
+}
+.rows dd:first-of-type {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+.rows code {
+  flex: 1;
+  min-width: 0;
+  padding: 0.5rem 0.75rem;
+  background: var(--sunken);
+  border-radius: 8px;
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}

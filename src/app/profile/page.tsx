@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { currentUser } from "@/lib/current-user";
+import { SITE_URL } from "@/lib/site";
 import { ProfileForm } from "./profile-form";
 import { McpTokenCard } from "./mcp-token-card";
 import { MemoryCard } from "./memory-card";
@@ -25,7 +26,7 @@ async function Profile() {
     <>
       <ProfileForm user={user} />
       <MemoryCard />
-      <McpTokenCard />
+      <McpTokenCard url={`${SITE_URL}/mcp`} />
     </>
   );
 }
