@@ -28,6 +28,19 @@ describe("profile edits", () => {
     expect(updated.lat).not.toBe(user.lat);
   });
 
+  it("takes the budget under both names, and null removes it", async () => {
+    const user = await makeUser(db);
+    const save = async (body: unknown) => (await updateProfile(db, user.id, profilePatch.parse(body))).defaultBudget;
+    expect(await save({ budget: 400 })).toBe(400);
+    expect(await save({ default_budget: 500 })).toBe(500);
+    expect(await save({ city: "Pune" })).toBe(500);
+    expect(await save({ default_budget: null })).toBeNull();
+  });
+
+  it("refuses a field it does not know instead of ignoring it", () => {
+    expect(profilePatch.safeParse({ alergens: ["peanut"] }).success).toBe(false);
+  });
+
   it("rejects a city Twiggy does not serve", async () => {
     const user = await makeUser(db);
     await expect(updateProfile(db, user.id, { city: "Atlantis" })).rejects.toBeInstanceOf(DomainError);

@@ -22,7 +22,12 @@ export type ProfileInput = z.infer<typeof profileInput>;
 // For edits. Every field is optional and allergens has no default: with the
 // default, Zod would fill in [] for a missing field and an edit that only
 // changes diet would silently wipe the user's allergens.
-export const profilePatch = profileInput.extend({ allergens: z.array(z.string().max(40)).max(20) }).partial();
+// `default_budget` is the name GET /api/me answers with, so it works here too.
+// A field we do not know is an error: ignoring it would look like it was saved.
+export const profilePatch = profileInput
+  .extend({ allergens: z.array(z.string().max(40)).max(20), default_budget: profileInput.shape.budget })
+  .partial()
+  .strict();
 export type ProfilePatch = z.infer<typeof profilePatch>;
 
 export interface NewUser extends ProfileInput {
@@ -69,7 +74,8 @@ export async function updateProfile(db: Db, userId: string, input: ProfilePatch)
   if (input.address !== undefined) changes.address = input.address.trim();
   if (input.diet !== undefined) changes.diet = input.diet;
   if (input.allergens !== undefined) changes.allergens = normalizeAllergens(input.allergens);
-  if (input.budget !== undefined) changes.defaultBudget = input.budget;
+  const budget = input.budget !== undefined ? input.budget : input.default_budget; // null means "no budget"
+  if (budget !== undefined) changes.defaultBudget = budget;
   if (input.city !== undefined) {
     const city = normalizeCity(input.city);
     Object.assign(changes, { city, ...CITY_CENTERS[city] });
