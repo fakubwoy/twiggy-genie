@@ -19,7 +19,7 @@ export interface Moment {
   mealtime: Mealtime;
   weather: Weather | null; // null when the weather service did not answer
   line: string; // one sentence for the screen
-  ideas: { text: string; art: string }[];
+  ideas: Idea[];
 }
 
 /** Meal of the hour in India (IST is UTC+5:30, no daylight saving). */
@@ -73,31 +73,61 @@ export async function weatherFor(city: string, now = Date.now()): Promise<Weathe
   return weather;
 }
 
-// Ideas are requests a user might type, not dish promises: Genie still searches and only offers what exists.
-const MEAL_IDEAS: Record<Mealtime, { text: string; art: string }[]> = {
+/** A request to offer as a chip. `needs` names the dishes it is about; without it the idea suits everyone. */
+export interface Idea {
+  text: string;
+  art: string;
+  needs?: RegExp;
+}
+
+const MEAL_IDEAS: Record<Mealtime, Idea[]> = {
   breakfast: [
-    { text: "Idli or dosa for breakfast", art: "dosa" },
-    { text: "A light upma to start the day", art: "upma" },
+    { text: "Idli or dosa for breakfast", art: "dosa", needs: /idli|dosa/i },
+    { text: "A light upma to start the day", art: "upma", needs: /upma/i },
   ],
   lunch: [
-    { text: "A proper lunch thali", art: "thali" },
-    { text: "Biryani for lunch", art: "biryani" },
+    { text: "A proper lunch thali", art: "thali", needs: /thali/i },
+    { text: "Biryani for lunch", art: "biryani", needs: /biryani/i },
   ],
   snack: [
-    { text: "Evening chaat", art: "chaat" },
-    { text: "Vada pav and something sweet", art: "pav" },
+    { text: "Evening chaat", art: "chaat", needs: /chaat|puri/i },
+    { text: "Vada pav and something sweet", art: "pav", needs: /vada pav/i },
   ],
   dinner: [
-    { text: "A comforting dal and rice dinner", art: "dal" },
-    { text: "Butter chicken tonight", art: "curry" },
+    { text: "A comforting dal and rice dinner", art: "dal", needs: /dal makhani/i },
+    { text: "Butter chicken tonight", art: "curry", needs: /butter chicken/i },
   ],
   "late night": [
     { text: "Something quick, it's late", art: "roll" },
-    { text: "A late night dessert", art: "jamun" },
+    { text: "A late night dessert", art: "jamun", needs: /jamun|rasmalai|brownie|custard/i },
   ],
 };
 
-const SKY_IDEA: Record<Sky, { text: string; art: string } | null> = {
+// Fill up the row when the hour's own ideas do not fit this user.
+const ALWAYS: Idea[] = [
+  { text: "Something spicy under 300", art: "chilli" },
+  { text: "Biryani for two", art: "biryani", needs: /biryani/i },
+  { text: "What is good right now?", art: "handi" },
+  { text: "Something sweet", art: "jamun", needs: /jamun|rasmalai|brownie|custard/i },
+  { text: "Chole bhature, the proper way", art: "bhature", needs: /chole bhature/i },
+  { text: "A crisp dosa", art: "dosa", needs: /dosa/i },
+];
+
+/** At most four ideas this user can really order: a vegetarian is never offered butter chicken. */
+export function fittingIdeas(ideas: Idea[], dishNames: string[]): { text: string; art: string }[] {
+  const seen = new Set<string>();
+  return ideas
+    .filter((i) => {
+      if (i.needs && !dishNames.some((n) => i.needs!.test(n))) return false;
+      if (seen.has(i.art)) return false; // one biryani idea is enough
+      seen.add(i.art);
+      return true;
+    })
+    .slice(0, 4)
+    .map(({ text, art }) => ({ text, art }));
+}
+
+const SKY_IDEA: Record<Sky, Idea | null> = {
   rainy: { text: "Something hot and crispy for the rain", art: "samosa" },
   hot: { text: "Something light and cool, it's hot out", art: "salad" },
   cool: { text: "Something warm and filling, it's chilly", art: "handi" },
@@ -117,7 +147,7 @@ export function describeMoment(city: string, weather: Weather | null, now: Date)
   const line = weather
     ? `${SKY_LINE[weather.sky]} in ${city}, ${weather.temperature}°C, around ${meal} time.`
     : `Around ${meal} time in ${city}.`;
-  return { mealtime: meal, weather, line, ideas: [...(skyIdea ? [skyIdea] : []), ...MEAL_IDEAS[meal]] };
+  return { mealtime: meal, weather, line, ideas: [...(skyIdea ? [skyIdea] : []), ...MEAL_IDEAS[meal], ...ALWAYS] };
 }
 
 /** The one line added to Genie's instructions. */

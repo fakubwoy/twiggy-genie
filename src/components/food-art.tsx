@@ -418,6 +418,7 @@ export function DeliveredBag(p: ArtProps) {
 export function DishArt({ name, size = 28 }: { name: string; size?: number }) {
   const n = name.toLowerCase();
   const props = { size, className: "dish-art" };
+  if (n === "chilli") return <Chilli {...props} />; // the idea chip; Chilli Paneer is a curry
   if (/noodle|manchurian|kung pao|chowmein/.test(n)) return <Noodles steam={false} {...props} />;
   if (/salad|sprout|bowl|custard/.test(n)) return <Salad {...props} />;
   if (/fish|prawn|crab|seafood/.test(n)) return <Fish {...props} />;
@@ -425,7 +426,7 @@ export function DishArt({ name, size = 28 }: { name: string; size?: number }) {
   if (/pav|dabeli|burger|sandwich/.test(n)) return <Pav {...props} />;
   if (/paratha|bhature|roti|naan|kulcha|roll|chikki/.test(n)) return <Flatbread {...props} />;
   if (/brownie|cake|chocolate/.test(n)) return <Brownie {...props} />;
-  if (/biryani|pulao|rice|khichdi/.test(n)) return <Handi steam={false} {...props} />;
+  if (/biryani|pulao|rice|khichdi|handi/.test(n)) return <Handi steam={false} {...props} />;
   if (/dosa|uttapam|idli|vada|appam/.test(n)) return <Dosa {...props} />;
   if (/chai|tea|coffee|lassi|shake|juice|soda|drink/.test(n)) return <Chai steam={false} {...props} />;
   if (/samosa|pakora|puri|chaat|bhel|tikki|kachori|momo/.test(n)) return <Samosa {...props} />;

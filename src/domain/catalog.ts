@@ -65,6 +65,21 @@ function matchesQuery(query: string | undefined, ...fields: string[]): boolean {
     .every((word) => haystack.includes(word));
 }
 
+// Words people put in a craving that never appear in a dish name.
+const MEAL_WORDS = /\b(breakfast|brunch|lunch|dinner|supper|snacks?|meals?|dish(es)?|something|anything|for)\b/gi;
+const SPICY = /\b(?:(very|extra|really|super)\s+)?(?:spicy|teekha|tikha)\b/i;
+
+/**
+ * "something spicy for dinner" is a wish, not a dish name: matched word by word
+ * it finds nothing. Spicy becomes a spice filter and meal words are dropped,
+ * so the first search already answers the question.
+ */
+export function understandQuery(f: SearchFilters): SearchFilters {
+  const spicy = f.query?.match(SPICY);
+  const query = f.query?.replace(SPICY, " ").replace(MEAL_WORDS, " ").replace(/\s+/g, " ").trim() || undefined;
+  return { ...f, query, minSpiceLevel: f.minSpiceLevel ?? (spicy ? (spicy[1] ? 4 : 3) : undefined) };
+}
+
 // Kept small on purpose: every search result is resent to the model on each
 // later call in a turn, so result size drives agent cost and latency.
 const DEFAULT_LIMIT = 6;
@@ -115,16 +130,17 @@ export function filterCatalog(
 }
 
 /**
- * When a query matches dishes the user cannot have, say so (count and reasons,
+ * When a query or cuisine matches dishes the user cannot have, say so (count and reasons,
  * never the dishes) so the agent can explain a refusal at once instead of
  * retrying other searches. "prawn curry" for a shellfish allergy gives
  * { count: 4, reasons: ["contains your allergen: shellfish"] }.
  */
-export function hiddenMatches(rows: { restaurant: Restaurant; dishes: Dish[] }[], user: Profile, query: string | undefined) {
-  if (!query?.trim()) return { count: 0, reasons: [] };
+export function hiddenMatches(rows: { restaurant: Restaurant; dishes: Dish[] }[], user: Profile, { query, cuisine }: Pick<SearchFilters, "query" | "cuisine">) {
+  if (!query && !cuisine) return { count: 0, reasons: [] };
   const reasons = new Set<string>();
   let count = 0;
   for (const { restaurant: r, dishes: menu } of rows) {
+    if (cuisine && r.cuisine.toLowerCase() !== cuisine.toLowerCase()) continue;
     for (const d of menu) {
       if (!matchesQuery(query, d.name, r.cuisine, r.name)) continue;
       const check = checkDishForUser(user, d);
@@ -137,8 +153,28 @@ export function hiddenMatches(rows: { restaurant: Restaurant; dishes: Dish[] }[]
 }
 
 /** Search restaurants in the user's city that have at least one dish matching the filters. */
-export async function searchRestaurants(db: Db, user: User, filters: SearchFilters): Promise<SearchResult> {
-  const cityRestaurants = await db.select().from(restaurants).where(eq(restaurants.city, user.city));
+export async function searchRestaurants(db: Db, user: User, input: SearchFilters): Promise<SearchResult> {
+  const filters = understandQuery(input);
+  const rows = await cityCatalog(db, user.city);
+  const found = filterCatalog(rows, user, filters);
+  return {
+    city: user.city,
+    count: found.length,
+    restaurants: found,
+    hidden_for_profile: hiddenMatches(rows, user, filters),
+    ...(found.length === 0 ? { try_instead: tryInstead(rows, user, filters) } : {}),
+  };
+}
+
+/** Every dish in the user's city that they can order right now: open restaurant, right diet, no allergens. */
+export async function orderableDishNames(db: Db, user: User): Promise<string[]> {
+  return (await cityCatalog(db, user.city))
+    .filter(({ restaurant }) => restaurant.isOpen)
+    .flatMap(({ dishes: menu }) => menu.filter((d) => checkDishForUser(user, d).allowed).map((d) => d.name));
+}
+
+async function cityCatalog(db: Db, city: string): Promise<{ restaurant: Restaurant; dishes: Dish[] }[]> {
+  const cityRestaurants = await db.select().from(restaurants).where(eq(restaurants.city, city));
   const menuRows = cityRestaurants.length
     ? await db
         .select()
@@ -149,15 +185,7 @@ export async function searchRestaurants(db: Db, user: User, filters: SearchFilte
   for (const d of menuRows) {
     byRestaurant.set(d.restaurantId, [...(byRestaurant.get(d.restaurantId) ?? []), d]);
   }
-  const rows = cityRestaurants.map((r) => ({ restaurant: r, dishes: byRestaurant.get(r.id) ?? [] }));
-  const found = filterCatalog(rows, user, filters);
-  return {
-    city: user.city,
-    count: found.length,
-    restaurants: found,
-    hidden_for_profile: hiddenMatches(rows, user, filters.query),
-    ...(found.length === 0 ? { try_instead: tryInstead(rows, user, filters) } : {}),
-  };
+  return cityRestaurants.map((r) => ({ restaurant: r, dishes: byRestaurant.get(r.id) ?? [] }));
 }
 
 /**

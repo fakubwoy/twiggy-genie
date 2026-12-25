@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeMoment, describeSky, mealtime, momentForPrompt } from "@/domain/moment";
+import { describeMoment, describeSky, fittingIdeas, mealtime, momentForPrompt } from "@/domain/moment";
 
 // Times are given in UTC; India is 5 hours 30 minutes ahead.
 const at = (utc: string) => new Date(`2026-12-21T${utc}:00Z`);
@@ -32,14 +32,21 @@ describe("the moment", () => {
     const m = describeMoment("Pune", { temperature: 22, sky: "rainy" }, at("14:30"));
     expect(m.line).toBe("It's raining in Pune, 22°C, around dinner time.");
     expect(m.ideas[0].text).toMatch(/rain/);
-    expect(m.ideas).toHaveLength(3);
+    expect(fittingIdeas(m.ideas, ["Dal Makhani", "Butter Chicken", "Veg Dum Biryani"])).toHaveLength(4);
   });
 
   it("still works without weather", () => {
     const m = describeMoment("Pune", null, at("02:30"));
     expect(m.line).toBe("Around breakfast time in Pune.");
-    expect(m.ideas).toHaveLength(2);
     expect(momentForPrompt("Pune", null, at("02:30"))).toBe("It is breakfast time.");
+  });
+
+  it("only offers what this user can order", () => {
+    const { ideas } = describeMoment("Pune", null, at("14:30")); // dinner
+    const texts = (dishes: string[]) => fittingIdeas(ideas, dishes).map((i) => i.text);
+    expect(texts(["Butter Chicken", "Dal Makhani"])).toContain("Butter chicken tonight");
+    // A vegetarian's list has no butter chicken, and nobody is offered biryani where none is sold.
+    expect(texts(["Dal Makhani"])).toEqual(["A comforting dal and rice dinner", "Something spicy under 300", "What is good right now?"]);
   });
 
   it("gives Genie one line", () => {

@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import type { Db } from "@/db/types";
 import { addToCart, getCart } from "@/domain/cart";
-import { getMenu, searchRestaurants } from "@/domain/catalog";
+import { getMenu, orderableDishNames, searchRestaurants, understandQuery } from "@/domain/catalog";
 import { DomainError } from "@/domain/errors";
 import { createTestDb, makeUser } from "./helpers/db";
 
@@ -67,6 +67,23 @@ describe("search", () => {
     expect(dishIds).not.toContain("D0002"); // chicken
     expect(dishIds).not.toContain("D0004"); // peanut
     expect(dishIds).not.toContain("D0005"); // egg
+  });
+
+  it("reads taste and meal words as a wish, not as a dish name", async () => {
+    expect(understandQuery({ query: "something very spicy for dinner" })).toEqual({ query: undefined, minSpiceLevel: 4 });
+    expect(understandQuery({ query: "spicy paneer", maxPrice: 270 })).toEqual({ query: "paneer", minSpiceLevel: 3, maxPrice: 270 });
+    expect(understandQuery({ query: "spicy", minSpiceLevel: 5 }).minSpiceLevel).toBe(5); // an explicit filter wins
+    expect(understandQuery({ query: "Spice House 7" })).toMatchObject({ query: "Spice House 7", minSpiceLevel: undefined });
+    const user = await makeUser(db);
+    const wish = await searchRestaurants(db, user, { query: "very spicy dinner" });
+    expect(wish.restaurants.flatMap((r) => r.top_dishes.map((d) => d.dish_id)).sort()).toEqual(["D0001", "D0002"]);
+  });
+
+  it("lists what a user can order right now", async () => {
+    const veg = await makeUser(db, { diet: "veg", allergens: ["peanut"] });
+    const names = await orderableDishNames(db, veg);
+    expect(names).toContain("Medu Vada");
+    expect(names.join()).not.toMatch(/Chicken|Egg|Peanut|Dal Makhani/); // diet, allergy, and a closed kitchen
   });
 
   it("applies price, spice, ETA and query filters", async () => {
