@@ -38,7 +38,7 @@ Where to look in the code: the confirmation rule in [checkout.ts](src/domain/che
 | G2 Preference memory | Done | Tell Genie a taste ("I don't like mushrooms") and it is saved, used in later chats and listed on the profile page with a Forget button. Genie also knows your usual orders from your history: "order my usual" works, and the chat offers it as a one-tap chip. |
 | Past orders | Done | `/orders` lists every bill with its status. "Order again" asks Genie for the same dishes, so prices, diet and opening hours are checked afresh and nothing is placed without a new yes. |
 | G3 Live tracking | Done | The order card updates by itself over Server-Sent Events (`GET /api/orders/{id}/events`) until the order is delivered or cancelled, and comes back after a page reload. |
-| Bonus: voice | Done | A microphone button in the chat (Chrome, Edge, Safari). Words land in the message box and are never sent automatically, so a misheard "yes" cannot place an order. |
+| Bonus: voice | Done | A microphone button in the chat that works in any current browser: the page records, and the server turns the recording into text with Whisper on Groq (about $0.0003 each). English and Hinglish. Words land in the message box and are never sent automatically, so a misheard "yes" cannot place an order. |
 | Bonus: Hinglish | Done | Ask in Hinglish and Genie answers in Hinglish. The yes check in code understands "haan", "kar do" and "theek hai" too. |
 | Bonus: group orders | Done | "Lunch for me and 2 friends, Riya is Jain and Sam is allergic to peanuts": the app then allows only dishes everyone can eat, and shows each person's share. |
 | Bonus: time and weather | Done | The empty chat suggests ideas for the hour and the weather in the user's city, and Genie uses both when asked "what is good right now?". Weather is from Open-Meteo, no key needed. |
@@ -127,6 +127,7 @@ All routes accept the session cookie or `Authorization: Bearer <api token>`.
 | `GET /api/me`, `PATCH /api/me` | Read and edit the profile. An unknown field is an error, not ignored. |
 | `POST /api/tokens` | Create an MCP token. |
 | `GET /api/me/memory` and `/api/me/memory/:id`, `GET /api/me/party`, `GET /api/moment` | Saved tastes, the group for this cart, and ideas for the hour and weather. |
+| `POST /api/transcribe` | A short recording (WebM, Ogg or MP4) as the body, answers `{"text"}`. Not stored. |
 | `POST /api/chat` | Talk to Genie. Streams one JSON event per line. |
 | `GET /api/restaurants?query=&cuisine=&max_price=&max_eta_minutes=...` | Search. |
 | `GET /api/restaurants/:id/menu` | Menu with per-dish allowed flag. |
@@ -241,7 +242,7 @@ This project was built with Claude Code. It wrote nearly all of the code, tests 
 | 21 Dec, model and hosting | Railway deploy, comparison of six models, live order tracking, preference memory | Railway for hosting. Keep the running cost low. Move from Gemini to Groq, for speed and cost, when the Gemini credit ran out (it turned out faster; a full eval run costs slightly more than on Flash-Lite) | Same eval intents on each model, checks on the live site |
 | 22 Dec | Voice, Hinglish, group orders, time and weather ideas | Build all four bonus items | 147 unit tests, 40 evals, headless browser runs, checks on the live site |
 | 22 Dec, hardening | Attack suite, race check, fallback model, CI, the public results page | Asked for the submission to be improved to the standard of a senior engineer | 160 unit tests, 40 evals, 23 attacks, CI against a real Postgres |
-| 25 Dec, review | Tried the live site as a reviewer would and listed what was weak: a shared demo account, "something spicy" finding nothing, replies that repeated the cards, an extra question before the bill. Fixed those, added guest accounts and a past orders page, and split the stylesheet by area | Approved the list and a past orders page, and asked for the stylesheet to be cleaned up now instead of left for later | 171 unit tests, 40 evals, 23 attacks, and a script comparing the style of every element on 16 page states before and after the stylesheet change |
+| 25 Dec, review | Tried the live site as a reviewer would and listed what was weak: a shared demo account, "something spicy" finding nothing, replies that repeated the cards, an extra question before the bill. Fixed those, added guest accounts and a past orders page, and split the stylesheet by area | Approved the list and a past orders page, and asked for the stylesheet to be cleaned up now instead of left for later | 175 unit tests, 40 evals, 23 attacks, and a script comparing the style of every element on 16 page states before and after the stylesheet change |
 
 ### Mistakes the AI made, and what caught them
 
@@ -251,6 +252,7 @@ This project was built with Claude Code. It wrote nearly all of the code, tests 
 - **Editing the profile could wipe allergies.** A default value filled in an empty list when the field was not sent. Fixed, with a regression test in `tests/profile.test.ts`.
 - **Orders went a few rupees over the stated budget**, because the delivery fee was left out. Caught by the evals. The limit is now enforced in code.
 - **Delivery times were 5.5 hours off**, because the model read UTC as local time. Caught by reading a test chat.
+- **Voice worked only in some browsers.** It used the browser's own speech recognition, which Brave offers but does not run, and the app hid the error. Farhaan found it by trying the live site in Brave, and asked for voice to work everywhere. Trying the replacement in a real Firefox then showed that it labels recordings differently from Chrome.
 - **The microphone was blocked by the app's own security header**, which was written before voice input existed. Caught by checking the headers before release.
 - **A misspelt profile field was accepted and dropped.** The API answered with `default_budget` but only took `budget`, and reported success either way. Caught while resetting the demo account. Both names work now, and unknown fields are refused.
 - **Rejected model calls looked like silence.** An error inside a running stream was ignored, so it showed up as an empty reply that was quietly retried. Caught by counting model calls per reply.

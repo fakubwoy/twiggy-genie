@@ -12,12 +12,19 @@ import { takeFirstMessage } from "@/lib/first-message";
 import { Chai, DishArt, Handi, Samosa } from "../food-art";
 import { BagIcon, LampIcon, SendIcon } from "../icons";
 import { DishShelf, shelfDishes } from "./dish-shelf";
-import { MicButton } from "./mic-button";
+import { MicButton, type VoiceState } from "./mic-button";
 import { Markdown } from "./markdown";
 import { STAGE_TEXT, SidePanel, type RuleFlash } from "./side-panel";
 import { PreviewCard, Steps, type PreviewStatus, type ToolItem } from "./tool-trace";
 
 type StreamEvent = GenieEvent | { type: "conversation"; id: string };
+
+/** What the empty message box says while the microphone is in use. */
+const VOICE_HINT: Record<VoiceState, string> = {
+  idle: "Tell Genie what you want",
+  listening: "Listening... tap the mic when you are done",
+  writing: "Writing that down...",
+};
 
 /** Orders in these states never change again, so there is nothing to track live. */
 const FINAL = ["DELIVERED", "CANCELLED"];
@@ -101,6 +108,7 @@ export function GenieChat({ user }: { user: PublicUser }) {
   const [flash, setFlash] = useState<RuleFlash>(null);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
+  const [voice, setVoice] = useState<VoiceState>("idle");
   const [error, setError] = useState<{ message: string; retry: string } | null>(null);
   const [announce, setAnnounce] = useState("");
   const [usual, setUsual] = useState<Usual | null>(null);
@@ -188,7 +196,7 @@ export function GenieChat({ user }: { user: PublicUser }) {
     if (!el || !follow.current) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     el.scrollTo({ top: el.scrollHeight, behavior: reduce || restored ? "auto" : "smooth" });
-  }, [items, restored, busy]);
+  }, [items, restored, busy, error]);
 
   function refreshCart() {
     fetch("/api/cart")
@@ -459,13 +467,19 @@ export function GenieChat({ user }: { user: PublicUser }) {
                 send(input);
               }
             }}
-            placeholder={busy ? "Genie is working..." : "Tell Genie what you want"}
+            placeholder={busy ? "Genie is working..." : VOICE_HINT[voice]}
             maxLength={1000}
             aria-label="Message Genie"
           />
           <MicButton
+            state={voice}
             disabled={busy}
-            onText={setInput}
+            onState={setVoice}
+            onText={(text) => {
+              // Added to what is already typed, and ready to read, fix and send.
+              setInput((typed) => (typed.trim() ? `${typed.trim()} ${text}` : text));
+              composer.current?.focus();
+            }}
             onProblem={(message) => setError(message ? { message, retry: "" } : null)}
           />
           <button className="send" disabled={busy || !input.trim()} aria-label="Send">

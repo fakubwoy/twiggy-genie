@@ -1,104 +1,120 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { Glyph } from "../icons";
 
-// The browser's speech recognition (Chrome, Edge, Safari). TypeScript's DOM types do not include it yet.
-interface Recognition {
-  lang: string;
-  interimResults: boolean;
-  continuous: boolean;
-  onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
-  onend: (() => void) | null;
-  onerror: ((e: { error: string }) => void) | null;
-  start(): void;
-  stop(): void;
-  abort(): void;
-}
-type RecognitionClass = new () => Recognition;
+export type VoiceState = "idle" | "listening" | "writing";
 
-function recognitionClass(): RecognitionClass | undefined {
-  const w = window as unknown as { SpeechRecognition?: RecognitionClass; webkitSpeechRecognition?: RecognitionClass };
-  return w.SpeechRecognition ?? w.webkitSpeechRecognition;
-}
+const MAX_SECONDS = 30; // stops a forgotten recording
 
-/** What to tell the user, by the browser's error code. "aborted" is not here: that is the user stopping it. */
-const PROBLEMS: Record<string, string> = {
-  "not-allowed": "The microphone is blocked. Allow it for this site in your browser's address bar, then try again.",
-  "audio-capture": "No microphone was found. Check that one is connected and not in use by another app.",
-  "no-speech": "I did not hear anything. Tap the microphone and try again.",
-  // Brave and some other Chromium browsers have the button's API but not the speech service behind it.
-  network: "This browser could not reach its speech service. Voice works in Chrome, Edge and Safari; here, please type instead.",
-  "service-not-allowed": "This browser has speech recognition switched off. Voice works in Chrome, Edge and Safari; here, please type instead.",
-};
+function microphoneProblem(err: unknown): string {
+  const name = err instanceof DOMException ? err.name : "";
+  if (name === "NotAllowedError") return "The microphone is blocked. Allow it for this site in your browser's settings, then try again.";
+  if (name === "NotFoundError") return "No microphone was found. Check that one is connected.";
+  return "The microphone could not be started. Check that no other app is using it.";
+}
 
 /**
- * Speak instead of typing. The words land in the message box and are NOT sent
- * automatically: speech recognition mishears, and a misheard "yes" must never
- * place an order, so the user always reads and sends the text themselves.
- * Hidden in browsers without speech recognition (Firefox).
+ * Speak instead of typing: tap to record, tap again to stop. The server turns
+ * the recording into text (src/agent/speech.ts), so this needs no speech
+ * recognition from the browser. The words land in the message box and are NOT
+ * sent automatically: a misheard "yes" must never place an order, so the user
+ * always reads and sends the text themselves.
  */
 export function MicButton({
+  state,
   disabled,
+  onState,
   onText,
   onProblem,
 }: {
+  state: VoiceState;
   disabled: boolean;
+  onState: (state: VoiceState) => void;
   onText: (text: string) => void;
-  /** Called with a message when listening fails, and with null when it starts again. */
+  /** A message when something went wrong, or null when a new recording starts. */
   onProblem: (message: string | null) => void;
 }) {
   // False on the server and during hydration, then the real answer in the browser.
+  // Browsers offer the microphone only on https (and localhost).
   const supported = useSyncExternalStore(
     () => () => {},
-    () => recognitionClass() !== undefined,
+    () => typeof MediaRecorder !== "undefined" && navigator.mediaDevices !== undefined,
     () => false,
   );
-  const [listening, setListening] = useState(false);
-  const recognition = useRef<Recognition | null>(null);
+  const recorder = useRef<MediaRecorder | null>(null);
+  const starting = useRef(false); // true while the browser asks for permission
+  // Counts recordings. Sending a message or leaving the chat raises it, and
+  // whatever an older recording still delivers is then thrown away.
+  const current = useRef(0);
 
-  // Sending a message ends the listening, and so does leaving the chat. abort()
-  // drops what is still being heard, so sent words do not come back into the box.
   useEffect(() => {
-    if (disabled) recognition.current?.abort();
-    return () => recognition.current?.abort();
-  }, [disabled]);
+    const drop = () => {
+      current.current++;
+      if (recorder.current?.state === "recording") recorder.current.stop();
+      onState("idle");
+    };
+    if (disabled) drop();
+    return drop;
+  }, [disabled, onState]);
 
   if (!supported) return null;
 
-  function toggle() {
-    if (listening) {
-      recognition.current?.stop();
-      return;
-    }
-    const Speech = recognitionClass();
-    if (!Speech) return;
-    const r = new Speech();
-    r.lang = "en-IN"; // Indian English; it also copes with Hinglish in Latin letters
-    r.interimResults = true; // show words as they are heard
-    r.continuous = true; // keep listening through pauses; the user taps to stop
-    r.onresult = (e) => onText(Array.from(e.results, (result) => result[0].transcript).join(" ").replace(/\s+/g, " ").trim());
-    r.onend = () => setListening(false);
-    r.onerror = (e) => {
-      if (e.error !== "aborted") onProblem(PROBLEMS[e.error] ?? `Voice input stopped (${e.error}). Please type instead.`);
-    }; // the browser always calls onend after this
-    recognition.current = r;
+  async function start() {
+    if (starting.current) return;
+    starting.current = true;
+    const id = ++current.current;
     onProblem(null);
-    setListening(true);
-    r.start();
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const release = () => stream.getTracks().forEach((t) => t.stop()); // turns the browser's recording light off
+      if (id !== current.current) return release();
+      const rec = new MediaRecorder(stream);
+      const parts: Blob[] = [];
+      const limit = setTimeout(() => rec.stop(), MAX_SECONDS * 1000);
+      rec.ondataavailable = (e) => parts.push(e.data);
+      rec.onstop = () => {
+        clearTimeout(limit);
+        release();
+        // Firefox names the audio type only on the data, not on the recorder.
+        if (id === current.current) write(id, new Blob(parts, { type: parts[0]?.type }));
+      };
+      rec.start();
+      recorder.current = rec;
+      onState("listening");
+    } catch (err) {
+      onProblem(microphoneProblem(err));
+    } finally {
+      starting.current = false;
+    }
   }
 
+  async function write(id: number, audio: Blob) {
+    onState("writing");
+    try {
+      const res = await fetch("/api/transcribe", { method: "POST", headers: { "content-type": audio.type }, body: audio });
+      const data = await res.json().catch(() => ({}));
+      if (id !== current.current) return;
+      if (!res.ok) onProblem(data.error?.message ?? "I could not write that down. Please try again or type it.");
+      else if (data.text) onText(data.text);
+      else onProblem("I did not hear anything. Tap the microphone and try again.");
+    } catch {
+      if (id === current.current) onProblem("I could not reach the server. Please try again.");
+    }
+    if (id === current.current) onState("idle");
+  }
+
+  const label = { idle: "Speak your order", listening: "Stop and write it down", writing: "Writing it down" }[state];
   return (
     <button
       type="button"
-      className={`mic ${listening ? "listening" : ""}`}
-      onClick={toggle}
-      disabled={disabled}
-      aria-pressed={listening}
-      aria-label={listening ? "Stop listening" : "Speak your order"}
-      title={listening ? "Listening... tap to stop" : "Speak your order"}
+      className={`mic ${state}`}
+      onClick={() => (state === "listening" ? recorder.current?.stop() : start())}
+      disabled={disabled || state === "writing"}
+      aria-label={label}
+      title={label}
     >
-      <Glyph name="mic" size={18} />
+      {state === "writing" ? <span className="spinner" aria-hidden /> : <Glyph name="mic" size={18} />}
     </button>
   );
 }

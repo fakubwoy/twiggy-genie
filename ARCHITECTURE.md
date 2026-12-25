@@ -295,7 +295,13 @@ The user says who is eating with them, and Genie saves the list on the cart with
 
 ### Voice
 
-`mic-button.tsx` uses the browser's own speech recognition, so it costs nothing and adds no dependency. In Chrome the audio goes to Google's speech service, which is the browser's behaviour, not ours. The text goes into the message box and the user sends it. The button is hidden where the browser has no speech recognition (Firefox).
+`mic-button.tsx` records with `MediaRecorder`, and `POST /api/transcribe` (`src/agent/speech.ts`) sends the recording to Whisper on Groq. The first version used the browser's own speech recognition. That is free, but only some browsers have it, and Brave shows the feature without the service behind it.
+
+- **Model.** `whisper-large-v3`, not the cheaper turbo: on test recordings turbo garbled Hinglish. At $0.111 an hour and a 10 second minimum, a recording costs about $0.0003.
+- **Hint.** The request carries a sample sentence with dish names and Hinglish in Latin letters. Without it Hinglish came back translated or in another script, and "Jain" was heard as "Jane". It leaves out any "yes, order it", so unclear audio is not nudged towards a yes.
+- **Silence.** Whisper writes "Thank you." when nobody speaks. It also reports how likely that is, and `spokenText` drops those parts.
+- **The user sends it, not the app.** The words land in the message box. Sending a message or leaving the chat throws away a recording that is still running.
+- Recordings stop after 30 seconds, are limited per user and per address, and are not stored by the app.
 
 ### The interface
 
